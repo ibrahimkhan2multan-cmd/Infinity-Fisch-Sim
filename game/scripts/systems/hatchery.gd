@@ -58,6 +58,10 @@ static func advance(index: int, now: float) -> void:
 	if eff <= 0.0:
 		return
 	tank["feed"] = maxf(0.0, feed - eff * drain)
+	# Only announce changes the player can see (a fish grew up, breeding finished, the
+	# tank ran dry). Emitting every tick made open panels and the 3D tanks rebuild
+	# constantly, which froze the UI right after feeding.
+	var changed := feed > 0.0 and float(tank["feed"]) <= 0.0
 	var mult := speed_mult()
 	# growth
 	for f: Dictionary in fish_list:
@@ -70,13 +74,16 @@ static func advance(index: int, now: float) -> void:
 				f["w"] = adult_weight(sp, g, f.get("mut", ""))
 				f.erase("gp")
 				Game.notify.emit("%s grew up in tank %d!" % [FishLogic.display_name(f), int(tank["id"])], "good")
+				changed = true
 	# breeding
 	var br: Dictionary = tank.get("breed", {})
 	if not br.is_empty():
 		br["prog"] = float(br.get("prog", 0.0)) + eff * mult
 		if float(br["prog"]) >= float(br["need"]):
 			_finish_breeding(tank)
-	Game.facilities_changed.emit()
+			changed = true
+	if changed:
+		Game.facilities_changed.emit()
 
 
 static func adult_weight(sp: DataTypes.FishSpecies, genes: Dictionary, mutation: String) -> float:

@@ -51,7 +51,8 @@ func drag(pos: Vector2, rel: Vector2, idx := 0) -> void:
 
 
 func _ready() -> void:
-	get_tree().create_timer(170.0).timeout.connect(func():
+	# software rendering (screenshot runs) is much slower than headless
+	get_tree().create_timer(170.0 if OS.get_cmdline_user_args().is_empty() else 480.0).timeout.connect(func():
 		print("WATCHDOG: e2e timed out")
 		get_tree().quit(2))
 	var args := OS.get_cmdline_user_args()
@@ -143,6 +144,26 @@ func _run() -> void:
 	await frames(10)
 	check(not player.swimming, "back on the bank the swim state ends")
 
+	print("== no one-way traps: swim into the steep east bank and climb out")
+	player.teleport(Vector3(46, 0.6, -70), 0.0)
+	player.cam_yaw = -PI * 0.5   # joystick forward = +X, towards the bank
+	await frames(20)
+	touch(stick, true, 1)
+	await frames(2)
+	drag(stick + Vector2(0, -80), Vector2(0, -80), 1)
+	w = 0
+	var out := false
+	while w < 1500:
+		await get_tree().process_frame
+		w += 1
+		var gp := player.global_position
+		if not player.swimming and player.is_on_floor() and Terrain.water_level_at(gp.x, gp.z) == -INF and gp.x > 52.0:
+			out = true
+			break
+	touch(stick + Vector2(0, -80), false, 1)
+	check(out, "climbs out of the lake onto the cliff-like bank (x %.1f, y %.1f, %d frames)" % [player.global_position.x, player.global_position.y, w])
+	player.cam_yaw = 0.0
+
 	print("== fishing from the pier with touch buttons")
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
@@ -205,6 +226,52 @@ func _run() -> void:
 	else:
 		print("  (fish escaped this time - minigame is skill based; not a failure)")
 	await frames(200)
+
+	print("== auto fishing")
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+	Game.fish.clear()
+	var auto_rarities: Array[int] = []
+	var auto_cb := func(ok: bool, f: Dictionary, _new: bool):
+		if ok and not f.is_empty():
+			auto_rarities.append(Data.fish[f["sp"]].rarity)
+	fishing.catch_finished.connect(auto_cb)
+	var ab := session.touch.auto_btn
+	touch(ab.center(), true, 4)
+	await frames(2)
+	touch(ab.center(), false, 4)
+	await frames(2)
+	check(fishing.auto, "tapping AUTO starts auto fishing")
+	check(ab.text == "STOP", "the AUTO button turns into STOP")
+	Engine.time_scale = 8.0
+	waited = 0
+	while auto_rarities.size() < 2 and waited < 9000:
+		await get_tree().process_frame
+		waited += 1
+	Engine.time_scale = 1.0
+	check(auto_rarities.size() >= 1, "auto fishing catches fish by itself (%d catches, %d frames)" % [auto_rarities.size(), waited])
+	var cap := FishLogic.auto_rarity_cap(Game.fishing_stat("luck"))
+	var over := auto_rarities.filter(func(r): return r > cap)
+	check(over.is_empty(), "auto catches never exceed the rarity cap %d: %s" % [cap, str(auto_rarities)])
+	check(Game.fish.size() >= 1, "auto-caught fish land in the backpack")
+	touch(ab.center(), true, 4)
+	await frames(2)
+	touch(ab.center(), false, 4)
+	await frames(3)
+	check(not fishing.auto and fishing.state == FishingController.State.IDLE, "tapping STOP ends auto fishing")
+	# walking away also ends it
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(5)
+	fishing.set_auto(true)
+	check(fishing.auto, "auto fishing can be restarted")
+	touch(Vector2(200, 560), true, 5)
+	await frames(2)
+	drag(Vector2(200, 480), Vector2(0, -80), 5)
+	await frames(6)
+	touch(Vector2(200, 480), false, 5)
+	check(not fishing.auto, "moving the joystick cancels auto fishing")
+	fishing.catch_finished.disconnect(auto_cb)
+	await frames(60)
 
 	print("== panels")
 	for name in ["inventory", "collection", "tackle", "general", "market", "hatchery", "kitchen", "factory", "guild", "ferry", "settings", "pause"]:

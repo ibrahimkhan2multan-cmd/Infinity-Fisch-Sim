@@ -547,4 +547,8 @@ static func label(text: String, size := 0.5, color := Color.WHITE, outline := 12
 	l.outline_modulate = Color(0, 0, 0, 0.85)
 	l.no_depth_test = false
 	l.fixed_size = false
+	# far labels are skipped entirely (fewer draw calls and text updates)
+	l.visibility_range_end = 70.0 + 40.0 * size
+	l.visibility_range_end_margin = 6.0
+	l.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	return l

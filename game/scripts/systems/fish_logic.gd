@@ -13,14 +13,44 @@ const MUTATIONS := {
 }
 
 
+## Highest rarity (0 common .. 4 legendary) that AUTO fishing can bring up. It grows with
+## total luck (rod + bait + charms + buffs), so a starter rod can only auto-catch
+## common and uncommon fish, and legends need a top rod with strong luck.
+const AUTO_LUCK_PER_TIER := 0.55
+const AUTO_LUCK_FACTOR := 0.8   ## auto fishing uses 80 % of your luck
+
+
+static func auto_rarity_cap(luck: float) -> int:
+	return clampi(1 + int(maxf(0.0, luck) / AUTO_LUCK_PER_TIER), 1, 4)
+
+
 static func is_night(hour: float) -> bool:
 	return hour < 5.5 or hour >= 19.5
 
 
 ## Weighted species pick for a water type. Returns a FishSpecies (or null).
+## `depth_q` (0 = beach shallows .. 1 = the deepest water of that kind) shifts the odds:
+## shallow water favours small common fish, deep water makes rare ones bite far more
+## often. A negative value (the default) leaves the odds untouched.
+static func depth_weight(rarity: int, depth_q: float) -> float:
+	if depth_q < 0.0:
+		return 1.0
+	return lerpf(0.5, 1.0 + 1.6 * float(rarity), clampf(depth_q, 0.0, 1.0))
+
+
 static func pick_species(water: String, luck: float, hour: float, weather: String,
-		rng: RandomNumberGenerator = null) -> DataTypes.FishSpecies:
+		rng: RandomNumberGenerator = null, depth_q := -1.0, max_rarity := 99) -> DataTypes.FishSpecies:
 	var pool: Array = Data.fish_for_water(water)
+	if max_rarity < 99:
+		# auto fishing: nothing rarer than the cap can bite (if a water has nothing that
+		# common, fall back to its commonest fish)
+		var capped: Array = pool.filter(func(sp: DataTypes.FishSpecies): return sp.rarity <= max_rarity)
+		if capped.is_empty() and not pool.is_empty():
+			var lowest := 99
+			for sp: DataTypes.FishSpecies in pool:
+				lowest = mini(lowest, sp.rarity)
+			capped = pool.filter(func(sp: DataTypes.FishSpecies): return sp.rarity <= lowest)
+		pool = capped
 	if pool.is_empty():
 		return null
 	var weights: Array = []
@@ -28,6 +58,7 @@ static func pick_species(water: String, luck: float, hour: float, weather: Strin
 	for sp: DataTypes.FishSpecies in pool:
 		var w: float = Util.RARITY_WEIGHTS[sp.rarity]
 		w *= 1.0 + luck * float(sp.rarity) * 0.6
+		w *= depth_weight(sp.rarity, depth_q)
 		match sp.active:
 			"night": w *= 2.2 if night else 0.12
 			"day": w *= 1.6 if not night else 0.15
@@ -84,8 +115,8 @@ static func make_fish(species_id: String, weight: float, mutation: String = "",
 
 ## Rolls a complete caught fish for the current conditions.
 static func roll_catch(water: String, luck: float, size_bonus: float, hour: float,
-		weather: String, rng: RandomNumberGenerator = null) -> Dictionary:
-	var sp := pick_species(water, luck, hour, weather, rng)
+		weather: String, rng: RandomNumberGenerator = null, depth_q := -1.0, max_rarity := 99) -> Dictionary:
+	var sp := pick_species(water, luck, hour, weather, rng, depth_q, max_rarity)
 	if sp == null:
 		return {}
 	var w := roll_weight(sp, size_bonus, rng)

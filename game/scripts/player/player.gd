@@ -139,6 +139,8 @@ func _physics_process(delta: float) -> void:
 	var basis_y := Basis(Vector3.UP, cam_yaw)
 	var dir := basis_y * Vector3(_move_input.x, 0.0, _move_input.y)
 	var running := run_toggle or Input.is_action_pressed("run")
+	if fishing.auto and (_move_input.length() > 0.3 or not movement_enabled):
+		fishing.set_auto(false)   # walking away (or opening a menu) ends auto fishing
 	_update_swimming(delta)
 	var speed := (SWIM_RUN_SPEED if running else SWIM_SPEED) if swimming else (RUN_SPEED if running else WALK_SPEED)
 	if fishing.state != FishingController.State.IDLE:
@@ -160,6 +162,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = JUMP_SPEED
 			_swim_cooldown = 0.5
 			swimming = false
+		elif dir.length() > 0.1 and speed > 0.0:
+			_try_climb_out(dir.normalized(), level)
 	else:
 		if not is_on_floor():
 			velocity.y -= 24.0 * delta
@@ -192,6 +196,19 @@ func _physics_process(delta: float) -> void:
 		global_position = _last_safe + Vector3(0, 0.5, 0)
 		velocity = Vector3.ZERO
 	_update_nearest()
+
+
+## Swimming into a steep bank or a cliff-like edge: hop up onto it automatically, so
+## water never turns into a one-way trap (you could fall in but not get back out).
+func _try_climb_out(dir: Vector3, level: float) -> void:
+	var ahead := global_position + dir * 1.2
+	var ground := Terrain.height_at(ahead.x, ahead.z)
+	if ground > level + 0.1 and ground < level + 3.0 and Terrain.water_level_at(ahead.x, ahead.z) == -INF:
+		velocity.y = 11.0
+		velocity.x = dir.x * SWIM_RUN_SPEED
+		velocity.z = dir.z * SWIM_RUN_SPEED
+		_swim_cooldown = 0.7
+		swimming = false
 
 
 ## Enter/leave swimming with a little hysteresis; pier decks stay walkable.

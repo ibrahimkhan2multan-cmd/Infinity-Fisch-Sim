@@ -5,11 +5,11 @@ extends RefCounted
 static func build_locations() -> Dictionary:
 	var rows: Array = [
 		["cove", "Driftwood Cove", ["shore"], 1, 0, "Calm shallows around the home village. Free to fish."],
-		["mirror_lake", "Mirror Lake & Silverrun River", ["lake", "river"], 3, 150, "Fresh water north of the village."],
-		["open_sea", "Open Sea", ["ocean"], 6, 700, "Deep blue water beyond the shallows."],
-		["mangrove", "Mangrove Bog", ["swamp"], 9, 1800, "Murky island waters reachable by ferry."],
-		["frostfin", "Frostfin Isle", ["arctic"], 13, 5000, "Icy island waters reachable by ferry."],
-		["abyss", "Abyss Trench", ["deep"], 18, 16000, "The deepest water. Ferry to the trench platform."],
+		["mirror_lake", "Mirror Lake & Silverrun River", ["lake", "river"], 3, 60, "Fresh water north of the village."],
+		["open_sea", "Open Sea", ["ocean"], 6, 250, "Deep blue water beyond the shallows."],
+		["mangrove", "Mangrove Bog", ["swamp"], 9, 500, "Murky island waters reachable by ferry."],
+		["frostfin", "Frostfin Isle", ["arctic"], 13, 1500, "Icy island waters reachable by ferry."],
+		["abyss", "Abyss Trench", ["deep"], 18, 4000, "The deepest water. Ferry to the trench platform."],
 	]
 	var out := {}
 	for r in rows:
@@ -39,6 +39,7 @@ static func build_upgrades() -> Dictionary:
 		["factory_speed", "Faster Machinery", "Factory lines run 12% faster per level.", 5, 1500, 1.8, 7],
 		["warehouse", "Warehouse", "Larger storage for products and assistant catches.", 8, 300, 1.5, 3],
 		["kitchen_speed", "Pro Kitchen", "Cooking is 10% faster per level.", 5, 450, 1.7, 4],
+		["pier", "Longer Pier", "Extends the village pier 16 m further out. Deeper water = rarer, better fish.", 4, 500, 1.8, 4],
 		["assistants", "Hire Assistant Angler", "Assistants fish for you and fill the dock crate.", 5, 700, 1.9, 5],
 		["assistant_skill", "Assistant Training", "Assistants catch faster and better fish.", 5, 1200, 1.8, 7],
 	]

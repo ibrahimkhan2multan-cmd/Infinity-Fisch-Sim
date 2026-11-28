@@ -102,7 +102,22 @@ func _prop(mesh: Mesh, pos: Vector3, yaw := 0.0, collide_size := Vector3.ZERO) -
 	return mi
 
 
-func _pier(start: Vector2, yaw: float, length: float, deck_y: float, width := 3.6) -> Vector3:
+## Pier segments that appear when the player buys "Longer Pier".
+var pier_ext: Array[Dictionary] = []
+const PIER_EXT_LEN := 16.0
+
+
+func apply_pier_upgrades() -> void:
+	var lv := Game.upgrade_level("pier")
+	for i in pier_ext.size():
+		var built := i < lv
+		var e: Dictionary = pier_ext[i]
+		(e["root"] as Node3D).visible = built
+		(e["shape"] as CollisionShape3D).set_deferred("disabled", not built)
+		Terrain.set_walk_zone_active(int(e["zone"]), built)
+
+
+func _pier(start: Vector2, yaw: float, length: float, deck_y: float, width := 3.6, extension := false) -> Vector3:
 	var root := Node3D.new()
 	root.position = Vector3(start.x, deck_y, start.y)
 	root.rotation.y = yaw
@@ -117,6 +132,9 @@ func _pier(start: Vector2, yaw: float, length: float, deck_y: float, width := 3.
 	cs.position = Vector3(0, 0.0, length * 0.5)
 	body.add_child(cs)
 	root.add_child(body)
+	if extension:
+		root.visible = false
+		cs.disabled = true
 	# railings (posts + cross bar) every 6 m
 	var rails := MeshBuilder.new()
 	for i in int(length / 6.0):
@@ -124,7 +142,9 @@ func _pier(start: Vector2, yaw: float, length: float, deck_y: float, width := 3.
 			rails.cylinder(Vector3(sx * (width * 0.5 - 0.05), 0.1, 3.0 + i * 6.0), 0.07, 0.07, 1.0, 5, Color("6b4a2b"))
 	root.add_child(_mesh_node(rails.build()))
 	world.add_child(root)
-	Terrain.add_walk_zone(start, yaw, length, width)
+	var zone := Terrain.add_walk_zone(start, yaw, length, width, not extension)
+	if extension:
+		pier_ext.append({"root": root, "shape": cs, "zone": zone})
 	var dir := Vector2(sin(yaw), cos(yaw))
 	var end := start + dir * length
 	return Vector3(end.x, deck_y, end.y)
@@ -220,6 +240,9 @@ func _village() -> void:
 	# pier, dock crate, ferry
 	var start := Vector2(-20, 112)
 	var end := _pier(start, 0.0, 40.0, 1.3)
+	# purchasable extensions further out to sea (hidden and non-solid until bought)
+	for i in Data.upgrades["pier"].max_level:
+		_pier(Vector2(start.x, start.y + 40.0 + i * PIER_EXT_LEN), 0.0, PIER_EXT_LEN, 1.3, 3.6, true)
 	_interact_at(Vector3(-24, _gy(-24, 106) + 1.0, 106), "Dock Crate (assistant catches)", "crate", 3.4)
 	_prop(_crate_mesh(), Vector3(-24, _gy(-24, 106), 106), 0.3, Vector3(1.4, 1.2, 1.4))
 	var crate_label := Props.label("DOCK CRATE", 0.6, Color("ffffff"))
@@ -310,7 +333,7 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 	var land_in := start - home_dir * 1.5
 	destinations[id] = {
 		"name": title, "pos": Vector3(land_in.x, maxf(_gy(land_in.x, land_in.y), 0.5) + 1.5, land_in.y),
-		"yaw": yaw + PI, "permit": permit, "fare": {"bog": 150, "frost": 400, "trench": 900}[id],
+		"yaw": yaw + PI, "permit": permit, "fare": {"bog": 60, "frost": 150, "trench": 350}[id],
 	}
 	var title_label := Props.label(title.to_upper(), 1.1, Color("ffd36a"), 14)
 	title_label.position = Vector3(center.x, ISLAND_SIGN_Y, center.y)

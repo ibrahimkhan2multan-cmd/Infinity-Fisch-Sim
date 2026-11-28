@@ -130,6 +130,7 @@ func open_panel(name: String, tab := 0) -> void:
 		_resume_clock = Clock.running
 		Clock.running = false
 		Save.save_game(true)
+	Settings.set_menu_mode(name != "settings")
 	p.open_panel(tab)
 
 
@@ -137,6 +138,7 @@ func _on_panel_closed(p: PanelBase) -> void:
 	if _open != p:
 		return
 	_open = null
+	Settings.set_menu_mode(false)
 	if p == panels["pause"]:
 		Clock.running = _resume_clock
 	touch.enabled = true

@@ -21,6 +21,11 @@ var _live_timer := 0.0
 ## While true the panel rebuilds once a second (for countdown timers).
 var live := false
 
+# A finger that is down on a button must never lose it to a rebuild: the button would be
+# freed between press and release and the tap would silently vanish ("stuck" buttons).
+var _touches := {}
+var _press_age := 0.0
+
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -92,19 +97,46 @@ func _on_open() -> void:
 
 
 func _mark_dirty(_a = null) -> void:
-	if visible and not _dirty:
+	if visible:
 		_dirty = true
-		_flush.call_deferred()
 
 
-func _flush() -> void:
-	if _dirty:
-		_dirty = false
-		refresh()
+func _pointer_down() -> bool:
+	return not _touches.is_empty() and _press_age < 2.5
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventScreenTouch:
+		_track(-1 - event.index, event.pressed)
+	elif event is InputEventMouseButton:
+		_track(0, event.pressed)
+
+
+func _track(key: int, down: bool) -> void:
+	if down:
+		if _touches.is_empty():
+			_press_age = 0.0
+		_touches[key] = true
+	else:
+		_touches.erase(key)
 
 
 func _process(delta: float) -> void:
-	if visible and live:
+	if not visible:
+		if not _touches.is_empty():
+			_touches.clear()
+		return
+	if not _touches.is_empty():
+		_press_age += delta
+	if _pointer_down():
+		return   # rebuild after the finger lifts, never under it
+	if _dirty:
+		_dirty = false
+		_live_timer = 0.0
+		refresh()
+	elif live:
 		_live_timer += delta
 		if _live_timer >= 1.0:
 			_live_timer = 0.0

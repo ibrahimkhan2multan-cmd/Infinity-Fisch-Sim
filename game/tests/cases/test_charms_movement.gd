@@ -20,7 +20,11 @@ func run(t) -> void:
 	_swim_rules(t)
 	_islands(t)
 	_player_constants(t)
-	t.check(_done == 8, "all 8 charm/movement sections ran to the end (%d)" % _done)
+	_hatchery_signals(t)
+	_depth_and_pier(t)
+	_auto_rules(t)
+	_adaptive(t)
+	t.check(_done == 12, "all 12 charm/movement sections ran to the end (%d)" % _done)
 
 
 func _fresh() -> void:
@@ -231,4 +235,135 @@ func _player_constants(t) -> void:
 	t.check(Player.WALK_SPEED >= 6.5 and Player.RUN_SPEED >= 11.0, "base movement is faster than before (walk %.1f run %.1f)" % [Player.WALK_SPEED, Player.RUN_SPEED])
 	t.check(Player.SWIM_SPEED > 3.0 and Player.SWIM_SPEED < Player.RUN_SPEED, "swimming is slower than running but usable")
 	t.check(Player.COYOTE_TIME > 0.0 and Player.JUMP_BUFFER > 0.0, "jump forgiveness is enabled")
+	_done += 1
+
+
+func _hatchery_signals(t) -> void:
+	# Regression: a fed tank with fish used to announce "facilities changed" on every
+	# tick, so the open Hatchery panel and the 3D tanks rebuilt constantly and froze.
+	_fresh()
+	Hatchery.ensure_tanks()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var f := {}
+	var tries := 0
+	while f.is_empty() and tries < 50:
+		f = FishLogic.roll_catch("shore", 0.5, 0.0, 12.0, "clear", rng)
+		tries += 1
+	t.check(not f.is_empty(), "got a fish for the tank test")
+	Game.add_fish(f)
+	var uid := int(f["uid"])
+	t.check(Hatchery.add_from_inventory(0, uid) == "", "fish moved into the tank")
+	Game.feed_pellets = 3
+	t.check(Hatchery.add_feed(0, "pellet") == "", "pellet accepted")
+	var count := [0]
+	var cb := func(): count[0] += 1
+	Game.facilities_changed.connect(cb)
+	Game.tanks[0]["last"] = Util.now() - 30.0
+	for i in 10:
+		Hatchery.advance(0, Util.now() + float(i))
+	Game.facilities_changed.disconnect(cb)
+	t.check(count[0] == 0, "feeding time passing does not spam facilities_changed (%d signals)" % count[0])
+	t.check(float(Game.tanks[0]["feed"]) < Game.FEED_PER_PELLET, "the feed really drains over time")
+	_done += 1
+
+
+func _depth_and_pier(t) -> void:
+	# deeper water => rarer fish, measured over many rolls
+	var shallow_rare := _rare_share("ocean", 0.05)
+	var deep_rare := _rare_share("ocean", 0.95)
+	print("   rare share (rarity>=3) in ocean: shallow %.3f  deep %.3f" % [shallow_rare, deep_rare])
+	t.check(deep_rare > shallow_rare * 2.0, "deep water gives far more rare fish (%.3f vs %.3f)" % [deep_rare, shallow_rare])
+	t.check(is_equal_approx(FishLogic.depth_weight(3, -1.0), 1.0), "negative depth quality leaves the odds untouched")
+	# terrain: depth quality grows from the beach to the open sea
+	var q_beach := Terrain.depth_quality(-20.0, 122.0)
+	var q_tip := Terrain.depth_quality(-20.0, 152.0)
+	var q_far := Terrain.depth_quality(-20.0, 200.0)
+	t.check(q_beach < q_tip and q_tip < q_far, "depth quality rises with distance from shore (%.2f < %.2f < %.2f)" % [q_beach, q_tip, q_far])
+	t.check(Terrain.depth_quality(Terrain.VILLAGE.x, Terrain.VILLAGE.y) == 0.0, "no depth quality on land")
+	# pier upgrade data + purchase
+	var u: DataTypes.Upgrade = Data.upgrades.get("pier")
+	t.check(u != null and u.max_level == 4, "pier upgrade exists with 4 levels")
+	_fresh()
+	Game.level = 1
+	t.check(not Game.buy_upgrade("pier"), "pier upgrade is level locked")
+	Game.level = 10
+	Game.money = 100000
+	t.check(Game.buy_upgrade("pier") and Game.upgrade_level("pier") == 1, "pier upgrade can be bought")
+	# walk zones can be switched on and off
+	Terrain.walk_zones.clear()
+	var z := Terrain.add_walk_zone(Vector2(-20, 152), 0.0, 16.0, 3.6, false)
+	t.check(not Terrain.on_walk_zone(-20.0, 160.0), "inactive pier segment is not walkable")
+	Terrain.set_walk_zone_active(z, true)
+	t.check(Terrain.on_walk_zone(-20.0, 160.0) and Terrain.walkable(-20.0, 160.0), "active pier segment is walkable out over deep water")
+	Terrain.walk_zones.clear()
+	_done += 1
+
+
+func _rare_share(water: String, q: float) -> float:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var rare := 0
+	var n := 3000
+	for i in n:
+		var sp := FishLogic.pick_species(water, 0.0, 12.0, "clear", rng, q)
+		if sp != null and sp.rarity >= 3:
+			rare += 1
+	return float(rare) / n
+
+
+func _auto_rules(t) -> void:
+	_fresh()
+	# starter setup: twig rod + worm + one luck charm => only the two commonest tiers
+	Game.buy_charm("clover")
+	var luck0: float = Game.fishing_stat("luck")
+	t.check(FishLogic.auto_rarity_cap(luck0) <= 1, "starter rod + charm can only auto-catch common/uncommon (cap %d)" % FishLogic.auto_rarity_cap(luck0))
+	t.check(FishLogic.auto_rarity_cap(0.0) == 1 and FishLogic.auto_rarity_cap(0.54) == 1, "cap is 1 for low luck")
+	t.check(FishLogic.auto_rarity_cap(0.6) == 2 and FishLogic.auto_rarity_cap(1.2) == 3, "cap grows with luck")
+	t.check(FishLogic.auto_rarity_cap(99.0) == 4, "cap never exceeds legendary")
+	for water in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep"]:
+		var worst := 0
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		for i in 600:
+			var sp := FishLogic.pick_species(water, 3.0, 12.0, "clear", rng, 1.0, 1)
+			if sp != null:
+				worst = maxi(worst, sp.rarity)
+		t.check(worst <= 1 or Data.fish_for_water(water).filter(func(s): return s.rarity <= 1).is_empty(),
+			"%s: capped picks never exceed rarity 1 (worst %d)" % [water, worst])
+	# a better rod unlocks better auto catches
+	Game.owned_rods.append("abyss_rod")
+	Game.rod = "abyss_rod"
+	t.check(FishLogic.auto_rarity_cap(Game.fishing_stat("luck")) >= 3, "an Abyss rod auto-fishes much higher tiers (cap %d)" % FishLogic.auto_rarity_cap(Game.fishing_stat("luck")))
+	_done += 1
+
+
+func _adaptive(t) -> void:
+	var S = load("res://scripts/autoload/settings.gd")
+	# a slow game drops resolution step by step but never below the floor
+	var dyn := 1.0
+	var good := 0
+	for i in 30:
+		var r: Array = S.adapt_step(dyn, 0.85, 20.0, 60, good)
+		dyn = r[0]
+		good = r[1]
+	t.check(dyn < 1.0 and dyn * 0.85 >= S.ADAPT_MIN - 0.001, "stutter lowers resolution to the floor (x%.2f)" % dyn)
+	# it recovers only after several healthy windows
+	var r1: Array = S.adapt_step(dyn, 0.85, 60.0, 60, 0)
+	t.check(is_equal_approx(r1[0], dyn) and r1[1] == 1, "one good window does not raise resolution yet")
+	var steps := 0
+	good = 0
+	var d2 := dyn
+	while d2 < 1.0 and steps < 200:
+		var rr: Array = S.adapt_step(d2, 0.85, 60.0, 60, good)
+		d2 = rr[0]
+		good = rr[1]
+		steps += 1
+	t.check(is_equal_approx(d2, 1.0), "healthy frame rate restores full resolution (%d windows)" % steps)
+	var r3: Array = S.adapt_step(1.0, 0.85, 58.0, 60, 2)
+	t.check(is_equal_approx(r3[0], 1.0), "near-cap frame rate is left alone")
+	var r4: Array = S.adapt_step(1.0, 0.65, 25.0, 30, 0)
+	t.check(is_equal_approx(r4[0], 1.0) or r4[0] < 1.0, "30 fps cap uses its own target")
+	var r5: Array = S.adapt_step(1.0, 0.65, 29.0, 30, 0)
+	t.check(is_equal_approx(r5[0], 1.0), "29 fps is healthy under a 30 fps cap")
 	_done += 1

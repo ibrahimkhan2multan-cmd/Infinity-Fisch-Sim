@@ -5,6 +5,7 @@ extends Node3D
 
 var tank_index := 0
 var _fish_nodes: Array[Node3D] = []
+var _shape: CollisionShape3D
 var _label: Label3D
 var _t := 0.0
 const W := 3.2
@@ -44,9 +45,19 @@ func setup(index: int) -> TankVisual:
 	cs.position = Vector3(0, 1.2, 0)
 	body.add_child(cs)
 	add_child(body)
+	_shape = cs
 	Game.facilities_changed.connect(refresh)
 	refresh()
 	return self
+
+
+## Tanks the player has not built yet are hidden AND must not block the way: an
+## invisible collider was the "invisible wall" next to the hatchery.
+func set_built(built: bool) -> void:
+	visible = built
+	set_process(built)   # unbuilt tanks cost nothing
+	if _shape != null:
+		_shape.set_deferred("disabled", not built)
 
 
 func refresh() -> void:

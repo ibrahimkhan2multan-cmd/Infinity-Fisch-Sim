@@ -253,8 +253,19 @@ func _on_catch(success: bool, f: Dictionary, is_new: bool) -> void:
 	_popup_name.add_theme_color_override("font_color", Util.rarity_color(sp.rarity).lightened(0.25))
 	_popup_info.text = "%s · %s · worth %s" % [Util.rarity_name(sp.rarity), Util.weight_text(float(f["w"])), Util.money(FishLogic.fish_value(f))]
 	_popup_new.visible = is_new
+	var rc := Util.rarity_color(sp.rarity)
+	_popup.add_theme_stylebox_override("panel", UI.style(Color(0.06, 0.12, 0.18, 0.95), 20, 3 + sp.rarity, rc, 20))
 	_popup.visible = true
-	_popup_timer = 3.0
+	_popup_timer = 3.0 + 0.4 * sp.rarity
+	# pop-in animation (overshoots a little, more for rarer fish)
+	_popup.pivot_offset = _popup.size * 0.5
+	_popup.scale = Vector2(0.4, 0.4)
+	_popup.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_popup, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_popup, "modulate:a", 1.0, 0.15)
+	if sp.rarity >= 3 or str(f.get("mut", "")) != "" or is_new:
+		_flash_screen(Color(rc.r, rc.g, rc.b, 0.3))
 
 
 func _process(delta: float) -> void:

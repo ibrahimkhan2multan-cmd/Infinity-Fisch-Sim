@@ -23,6 +23,7 @@ var run_btn: TouchButton
 var pause_btn: TouchButton
 var bag_btn: TouchButton
 var dex_btn: TouchButton
+var auto_btn: TouchButton
 
 var _buttons: Array[TouchButton] = []
 var _finger_button: Dictionary = {}   ## finger index -> TouchButton
@@ -47,6 +48,11 @@ func _ready() -> void:
 	pause_btn = _add_button("MENU", 36.0, Color(0.35, 0.4, 0.5))
 	bag_btn = _add_button("BAG", 36.0, Color(0.35, 0.4, 0.5))
 	dex_btn = _add_button("DEX", 36.0, Color(0.35, 0.4, 0.5))
+	auto_btn = _add_button("AUTO", 38.0, Color(0.2, 0.55, 0.5))
+	auto_btn.font_size = 18
+	auto_btn.tapped.connect(func():
+		if fishing:
+			fishing.set_auto(not fishing.auto))
 	for b in [action_btn, use_btn, jump_btn, run_btn]:
 		(b as TouchButton).font_size = 22
 	for b in [pause_btn, bag_btn, dex_btn]:
@@ -92,6 +98,7 @@ func layout() -> void:
 	_place(use_btn, Vector2(w - 285.0, h - 105.0), left)
 	_place(jump_btn, Vector2(w - 85.0, h - 290.0), left)
 	_place(run_btn, Vector2(w - 230.0, h - 250.0), left)
+	_place(auto_btn, Vector2(w - 345.0, h - 190.0), left)
 	pause_btn.position = Vector2(w - 50.0 - pause_btn.radius, 14.0)
 	bag_btn.position = Vector2(w - 50.0 - pause_btn.radius * 3.0 - 14.0, 14.0)
 	dex_btn.position = Vector2(w - 50.0 - pause_btn.radius * 5.0 - 28.0, 14.0)
@@ -223,6 +230,9 @@ func _do_jump() -> void:
 func _action_down() -> void:
 	if fishing == null:
 		return
+	if fishing.auto:
+		fishing.set_auto(false)
+		return
 	match fishing.state:
 		FishingController.State.IDLE, FishingController.State.WAITING:
 			fishing.press_cast()
@@ -251,6 +261,7 @@ func _process(_delta: float) -> void:
 		use_pressed.emit()
 	if player == null or fishing == null:
 		return
+	auto_btn.text = "STOP" if fishing.auto else "AUTO"
 	# context-sensitive labels
 	var st := fishing.state
 	match st:

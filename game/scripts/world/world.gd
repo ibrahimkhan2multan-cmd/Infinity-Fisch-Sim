@@ -56,6 +56,8 @@ func build_async() -> void:
 	destinations = village.destinations
 	_spawn_smoke()
 	_spawn_tanks()
+	village.apply_pier_upgrades()
+	Game.facilities_changed.connect(_sync_piers)
 	customers = CustomerManager.new()
 	customers.name = "Customers"
 	add_child(customers)
@@ -129,14 +131,18 @@ func _spawn_smoke() -> void:
 		add_child(sm)
 
 
+func _sync_piers() -> void:
+	village.apply_pier_upgrades()
+
+
 func _spawn_tanks() -> void:
 	for i in village.tank_anchors.size():
 		var tv := TankVisual.new().setup(i)
 		tv.position = village.tank_anchors[i]
 		tv.name = "Tank%d" % (i + 1)
 		add_child(tv)
-		tv.visible = i < Game.tanks.size()
-		Game.facilities_changed.connect(func(): tv.visible = i < Game.tanks.size())
+		tv.set_built(i < Game.tanks.size())
+		Game.facilities_changed.connect(func(): tv.set_built(i < Game.tanks.size()))
 
 
 ## Teleports to a ferry destination id.

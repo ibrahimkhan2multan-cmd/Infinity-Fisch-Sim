@@ -25,6 +25,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
+	# characters far from the player are not worth animating (saves CPU on phones)
+	if _player != null and global_position.distance_squared_to(_player.global_position) > 75.0 * 75.0:
+		return
 	var target_yaw := _base_yaw
 	if _player:
 		var d := _player.global_position - global_position

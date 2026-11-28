@@ -185,6 +185,25 @@ static func water_type_at(x: float, z: float) -> String:
 	return "ocean"
 
 
+## 0 (beach shallows) .. 1 (deepest water of its kind) at a water point. The deeper the
+## water you cast into, the better the fish: this is what makes long piers worthwhile.
+static func depth_quality(x: float, z: float) -> float:
+	var wl := water_level_at(x, z)
+	if wl == -INF:
+		return 0.0
+	var wt := water_type_at(x, z)
+	var norm := 5.0 if (wt == "lake" or wt == "river") else 70.0
+	return clampf((wl - height_at(x, z)) / norm, 0.0, 1.0)
+
+
+static func depth_label(q: float) -> String:
+	if q < 0.2:
+		return "shallow"
+	if q < 0.5:
+		return "open"
+	return "deep"
+
+
 ## Can the player stand here? (They may wade up to ~0.9 m of water.)
 static func walkable(x: float, z: float) -> bool:
 	if absf(x) > WORLD_HALF - 6.0 or absf(z) > WORLD_HALF - 6.0:
@@ -218,14 +237,22 @@ static func passable(x: float, z: float) -> bool:
 	return walkable(x, z) or swimmable(x, z)
 
 
-static func add_walk_zone(start: Vector2, yaw: float, length: float, width: float) -> void:
-	# pier runs from `start` along local +Z rotated by yaw
+static func add_walk_zone(start: Vector2, yaw: float, length: float, width: float, active := true) -> int:
+	# pier runs from `start` along local +Z rotated by yaw; returns the zone index
 	var dir := Vector2(sin(yaw), cos(yaw))
-	walk_zones.append({"c": start + dir * length * 0.5, "yaw": yaw, "hl": length * 0.5, "hw": width * 0.5})
+	walk_zones.append({"c": start + dir * length * 0.5, "yaw": yaw, "hl": length * 0.5, "hw": width * 0.5, "on": active})
+	return walk_zones.size() - 1
+
+
+static func set_walk_zone_active(index: int, active: bool) -> void:
+	if index >= 0 and index < walk_zones.size():
+		walk_zones[index]["on"] = active
 
 
 static func on_walk_zone(x: float, z: float) -> bool:
 	for zn in walk_zones:
+		if not zn.get("on", true):
+			continue
 		var d := Vector2(x, z) - (zn["c"] as Vector2)
 		var yaw: float = zn["yaw"]
 		var along := d.x * sin(yaw) + d.y * cos(yaw)

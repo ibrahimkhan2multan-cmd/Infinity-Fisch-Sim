@@ -28,6 +28,7 @@ var water_quality: int = 1       # 0 simple, 1 animated
 var weather_fx: bool = true
 var fps_cap: int = 60
 var show_fps: bool = false
+var adaptive_scale: bool = true   # lower the 3D resolution automatically when the game stutters
 # audio
 var master_volume: float = 0.8
 var sfx_volume: float = 0.9
@@ -41,7 +42,7 @@ var first_run: bool = true
 
 const _KEYS := ["preset", "render_scale", "msaa", "shadows", "view_distance", "prop_density",
 	"water_quality", "weather_fx", "fps_cap", "show_fps", "master_volume", "sfx_volume",
-	"haptics", "look_sensitivity", "joystick_scale", "left_handed", "camera_distance", "first_run"]
+	"haptics", "look_sensitivity", "joystick_scale", "left_handed", "camera_distance", "first_run", "adaptive_scale"]
 
 
 func _ready() -> void:
@@ -82,9 +83,63 @@ func mark_custom() -> void:
 	preset = "custom"
 
 
+## Menus cover the screen, so draw the 3D world behind them at a lower resolution. This
+## keeps taps responsive on slow phones; the normal scale returns when the menu closes.
+const MENU_SCALE := 0.5
+
+func set_menu_mode(on: bool) -> void:
+	var root := get_tree().root
+	_in_menu = on
+	var s := clampf(render_scale * _dyn_scale, 0.4, 1.0)
+	root.scaling_3d_scale = minf(s, MENU_SCALE) if on else s
+
+
+# ---- adaptive resolution -------------------------------------------------------
+const ADAPT_MIN := 0.55
+const ADAPT_WINDOW := 2.5
+var _dyn_scale := 1.0          # multiplier applied on top of render_scale (<= 1)
+var _adapt_t := 0.0
+var _adapt_good := 0
+var _in_menu := false
+
+
+## Pure rule used by the runtime loop (and unit tests). `dyn` is the current multiplier
+## (1 = full quality). Returns [new_dyn, new_good_windows]. Drops quickly when the frame
+## rate is well under the cap, recovers slowly once it has been healthy for a while.
+static func adapt_step(dyn: float, base: float, fps: float, cap: int, good: int) -> Array:
+	var target := float(cap) if cap > 0 else 60.0
+	var floor_mult := minf(1.0, ADAPT_MIN / maxf(base, 0.01))
+	if fps < target * 0.82:
+		return [maxf(floor_mult, dyn - 0.08), 0]
+	if fps >= target * 0.95:
+		good += 1
+		if good >= 3 and dyn < 1.0:
+			return [minf(1.0, dyn + 0.04), 0]
+		return [dyn, good]
+	return [dyn, 0]
+
+
+func _process(delta: float) -> void:
+	if not adaptive_scale or _in_menu:
+		return
+	if not Game.in_game or Game.play_time < 8.0:
+		return
+	_adapt_t += delta
+	if _adapt_t < ADAPT_WINDOW:
+		return
+	_adapt_t = 0.0
+	var r := adapt_step(_dyn_scale, render_scale, float(Engine.get_frames_per_second()), fps_cap, _adapt_good)
+	_adapt_good = int(r[1])
+	if not is_equal_approx(float(r[0]), _dyn_scale):
+		_dyn_scale = float(r[0])
+		get_tree().root.scaling_3d_scale = clampf(render_scale * _dyn_scale, 0.4, 1.0)
+
+
 func apply() -> void:
 	var root := get_tree().root
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	_dyn_scale = 1.0
+	_adapt_good = 0
 	root.scaling_3d_scale = clampf(render_scale, 0.4, 1.0)
 	match msaa:
 		0: root.msaa_3d = Viewport.MSAA_DISABLED

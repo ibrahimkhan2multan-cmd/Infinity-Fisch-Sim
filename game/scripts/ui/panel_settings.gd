@@ -101,6 +101,9 @@ func _graphics() -> void:
 	_toggle_row("Rain & weather effects", Settings.weather_fx, func(b): Settings.weather_fx = b)
 	_choice_row("Frame rate limit", ["30", "60"], 0 if Settings.fps_cap <= 30 else 1, func(i): Settings.fps_cap = 30 if i == 0 else 60)
 	_toggle_row("Show FPS counter", Settings.show_fps, func(b): Settings.show_fps = b)
+	_toggle_row("Adaptive resolution (keeps the game smooth)", Settings.adaptive_scale, func(b):
+		Settings.adaptive_scale = b
+		Settings.apply())
 
 
 func _controls() -> void:

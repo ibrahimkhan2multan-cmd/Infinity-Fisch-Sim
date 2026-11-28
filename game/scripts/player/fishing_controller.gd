@@ -26,6 +26,19 @@ var minigame: ReelMinigame = null
 var current_fish: Dictionary = {}
 var reel_holding := false
 var cast_stats: Dictionary = {}
+## Auto fishing: the rod casts, hooks and reels by itself while you stand still.
+var auto := false
+var _auto_wait := 0.0
+var _auto_react := 0.0
+var _auto_hist: Array[float] = []
+# catch celebration: the fish leaps out of the water to the angler's head
+var _leap_t := 1.0
+var _leap_from := Vector3.ZERO
+var _held_scale := 1.0
+var _beam: MeshInstance3D
+var _beam_mat: StandardMaterial3D
+var _beam_left := 0.0
+var _fov_tween: Tween
 
 var _player: Player
 var _rod_holder: Node3D
@@ -109,8 +122,27 @@ func setup(p: Player) -> void:
 	add_child(_aim)
 	_held_fish = MeshInstance3D.new()
 	_held_fish.visible = false
+	_held_fish.top_level = true
 	_player.model.body_root.add_child(_held_fish)
-	_held_fish.position = Vector3(0, 2.55, 0)
+	# light beam for rare catches
+	_beam = MeshInstance3D.new()
+	var bc := CylinderMesh.new()
+	bc.top_radius = 0.35
+	bc.bottom_radius = 0.9
+	bc.height = 16.0
+	bc.radial_segments = 16
+	_beam_mat = StandardMaterial3D.new()
+	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_beam_mat.albedo_color = Color(1, 1, 1, 0.0)
+	bc.material = _beam_mat
+	_beam.mesh = bc
+	_beam.top_level = true
+	_beam.visible = false
+	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_beam)
 	_splash = _make_particles(Color(0.8, 0.92, 1.0), 26, 0.6, 3.5, 5.5, 55.0)
 	_splash.top_level = true
 	add_child(_splash)
@@ -165,6 +197,65 @@ func locks_movement() -> bool:
 	return state != State.IDLE
 
 
+## Starts or stops auto fishing. Returns true when auto fishing is on afterwards.
+func set_auto(on: bool) -> bool:
+	if on == auto:
+		return auto
+	if not on:
+		auto = false
+		cancel()
+		_say("Auto fishing stopped.", "info")
+		return false
+	if state != State.IDLE:
+		return false
+	if not Game.has_space():
+		_say("Your backpack is full! Sell or store some fish.", "bad")
+		Sfx.play("error")
+		return false
+	var range_m := Game.fishing_stat("range")
+	if find_target(_origin(), _player.aim_dir(), range_m * 0.75, range_m).is_empty():
+		_say("Face the water first, then start auto fishing.", "bad")
+		Sfx.play("error")
+		return false
+	auto = true
+	_auto_wait = 0.6
+	var cap := FishLogic.auto_rarity_cap(Game.fishing_stat("luck"))
+	_say("Auto fishing ON - catches up to %s with your rod and luck. Move or tap again to stop." % Util.rarity_name(cap), "good")
+	return true
+
+
+func _auto_tick(delta: float) -> void:
+	match state:
+		State.IDLE:
+			_auto_wait -= delta
+			if _auto_wait <= 0.0:
+				if not Game.has_space() and Game.crate.size() >= Game.warehouse_capacity():
+					set_auto(false)
+					return
+				power = 0.75
+				_launch()
+				if state == State.IDLE:      # cast refused (no water / no permit)
+					auto = false
+				else:
+					_auto_react = randf_range(0.35, 0.8)
+		State.BITE:
+			_auto_react -= delta
+			if _auto_react <= 0.0:
+				hook()
+				_auto_hist.clear()
+		State.REELING:
+			# a deliberately mediocre autopilot: it sees the fish a few frames late, so
+			# fast, strong fish still get away from weak rods
+			_auto_hist.append(minigame.fish_pos)
+			var seen: float = _auto_hist[maxi(0, _auto_hist.size() - 14)]
+			var predicted: float = minigame.bar_pos + minigame.bar_vel * 0.18
+			reel_holding = predicted < seen
+		State.RESULT:
+			_auto_wait = 1.0
+		_:
+			pass
+
+
 func _set_state(s: State) -> void:
 	state = s
 	state_changed.emit(int(s))
@@ -173,6 +264,9 @@ func _set_state(s: State) -> void:
 # ---- Input API (called by the HUD / keyboard) ---------------------------------
 
 func press_cast() -> void:
+	if auto:
+		set_auto(false)
+		return
 	match state:
 		State.IDLE:
 			if not Game.has_space():
@@ -198,7 +292,12 @@ func hook() -> void:
 	if state != State.BITE:
 		return
 	var luck: float = cast_stats.get("luck", 0.0)
-	var f := FishLogic.roll_catch(water_type, luck, cast_stats.get("size", 0.0), Clock.hour, Clock.weather)
+	var cap := 99
+	if auto:
+		cap = FishLogic.auto_rarity_cap(luck)
+		luck *= FishLogic.AUTO_LUCK_FACTOR
+	var f := FishLogic.roll_catch(water_type, luck, cast_stats.get("size", 0.0), Clock.hour, Clock.weather, null,
+		cast_stats.get("depth_q", -1.0), cap)
 	if f.is_empty():
 		cancel("Nothing there.")
 		return
@@ -226,6 +325,8 @@ func cancel(msg := "") -> void:
 
 
 func _end_cast() -> void:
+	_held_fish.visible = false
+	_beam.visible = false
 	_bobber.visible = false
 	_aim.visible = false
 	_line_mesh.clear_surfaces()
@@ -290,7 +391,9 @@ func _launch() -> void:
 		"luck": Game.fishing_stat("luck"), "lure": Game.fishing_stat("lure"),
 		"control": Game.fishing_stat("control"), "resilience": Game.fishing_stat("resilience"),
 		"size": Game.fishing_stat("size"), "calm": Game.fishing_stat("calm"),
+		"depth_q": Terrain.depth_quality(tp.x, tp.z),
 	}
+	_say("Casting into %s water." % Terrain.depth_label(float(cast_stats["depth_q"])), "info")
 	Game.consume_bait()
 	_cast_from = rod_tip()
 	_cast_t = 0.0
@@ -307,6 +410,8 @@ func _launch() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_update_rod_pose(delta)
+	if auto:
+		_auto_tick(delta)
 	match state:
 		State.CHARGING:
 			power += _power_dir * delta * 1.15
@@ -350,6 +455,7 @@ func _process(delta: float) -> void:
 				_held_fish.visible = false
 				_player.model.pose = "idle"
 				_set_state(State.IDLE)
+	_update_leap(delta)
 	_update_ripple()
 	_update_line()
 
@@ -429,18 +535,69 @@ func _finish(success: bool) -> void:
 	Settings.vibrate(200 if rare else 80)
 	# show the fish above the angler's head
 	_held_fish.mesh = Props.fish_mesh(sp.c1, sp.c2, sp.shape)
-	var sc := clampf(0.5 + log(1.0 + float(f["w"])) * 0.18, 0.5, 1.8)
-	_held_fish.scale = Vector3.ONE * sc
-	_held_fish.rotation = Vector3(0, PI, 0)
+	_held_scale = clampf(0.5 + log(1.0 + float(f["w"])) * 0.18, 0.5, 1.8)
+	_held_fish.scale = Vector3.ONE * _held_scale * 0.4
+	_leap_from = Vector3(target.x, target.y + 0.1, target.z)
+	_held_fish.global_position = _leap_from
+	_leap_t = 0.0
 	_held_fish.visible = true
+	# the fish bursts out of the water: bigger splash for better fish
+	_splash.global_position = _leap_from
+	_splash.amount = mini(100, 26 + sp.rarity * 16)
+	_splash.restart()
+	_splash.emitting = true
 	_sparkle.color = Util.rarity_color(sp.rarity)
 	_sparkle.amount = 24 + sp.rarity * 14
 	_sparkle.restart()
 	_sparkle.emitting = true
 	_player.model.pose = "hold_fish"
-	_result_left = 2.0
+	_result_left = 2.0 + (0.8 if rare else 0.0)
+	if rare:
+		_celebrate(Util.rarity_color(sp.rarity), sp.rarity)
 	_set_state(State.RESULT)
 	catch_finished.emit(true, f, is_new)
+
+
+## Light beam + camera punch for rare catches (rarity >= 3 or any mutation).
+func _celebrate(col: Color, rarity: int) -> void:
+	_beam_left = 1.6
+	_beam.visible = true
+	_beam_mat.albedo_color = Color(col.r, col.g, col.b, 0.0)
+	var cam := _player.camera
+	if cam != null:
+		if _fov_tween != null and _fov_tween.is_valid():
+			_fov_tween.kill()
+		var base := cam.fov if cam.fov > 60.0 else 68.0
+		_fov_tween = create_tween()
+		_fov_tween.tween_property(cam, "fov", base - 4.0 - rarity * 1.5, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_fov_tween.tween_property(cam, "fov", base, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+
+func _update_leap(delta: float) -> void:
+	if _beam.visible:
+		_beam_left -= delta
+		var k := clampf(_beam_left / 1.6, 0.0, 1.0)
+		var a := sin(k * PI) * 0.45
+		_beam_mat.albedo_color.a = a
+		_beam.global_position = _player.global_position + Vector3(0, 8.0, 0)
+		if _beam_left <= 0.0:
+			_beam.visible = false
+	if not _held_fish.visible:
+		return
+	var head := _player.global_position + Vector3(0, 2.55 + sin(_t * 3.0) * 0.06, 0)
+	if _leap_t < 1.0:
+		_leap_t = minf(1.0, _leap_t + delta / 0.8)
+		var t := _leap_t
+		var e := 1.0 - pow(1.0 - t, 2.0)
+		var p := _leap_from.lerp(head, e)
+		p.y += sin(t * PI) * 3.2
+		_held_fish.global_position = p
+		_held_fish.scale = Vector3.ONE * _held_scale * lerpf(0.4, 1.0, e)
+		_held_fish.rotation = Vector3(0, PI, sin(t * PI * 2.0) * 0.9)
+	else:
+		_held_fish.global_position = head
+		_held_fish.scale = Vector3.ONE * _held_scale
+		_held_fish.rotation = Vector3(0, PI + sin(_t * 1.6) * 0.5, sin(_t * 2.0) * 0.08)
 
 
 func _update_rod_pose(delta: float) -> void:

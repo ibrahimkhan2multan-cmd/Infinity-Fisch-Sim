@@ -28,9 +28,10 @@ var reel_holding := false
 var cast_stats: Dictionary = {}
 ## Auto fishing: the rod casts, hooks and reels by itself while you stand still.
 var auto := false
+const AUTO_REACTION := 0.23   # seconds the autopilot lags behind the fish (same at 30 and 60 fps)
 var _auto_wait := 0.0
 var _auto_react := 0.0
-var _auto_hist: Array[float] = []
+var _auto_hist: Array[Vector2] = []   # (time, fish position) so the autopilot lag is real time, not frames
 # catch celebration: the fish leaps out of the water to the angler's head
 var _leap_t := 1.0
 var _leap_from := Vector3.ZERO
@@ -246,8 +247,10 @@ func _auto_tick(delta: float) -> void:
 		State.REELING:
 			# a deliberately mediocre autopilot: it sees the fish a few frames late, so
 			# fast, strong fish still get away from weak rods
-			_auto_hist.append(minigame.fish_pos)
-			var seen: float = _auto_hist[maxi(0, _auto_hist.size() - 14)]
+			_auto_hist.append(Vector2(_t, minigame.fish_pos))
+			while _auto_hist.size() > 2 and _auto_hist[1].x <= _t - AUTO_REACTION:
+				_auto_hist.pop_front()
+			var seen: float = _auto_hist[0].y
 			var predicted: float = minigame.bar_pos + minigame.bar_vel * 0.18
 			reel_holding = predicted < seen
 		State.RESULT:

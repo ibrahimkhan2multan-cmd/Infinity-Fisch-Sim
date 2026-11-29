@@ -52,7 +52,7 @@ func drag(pos: Vector2, rel: Vector2, idx := 0) -> void:
 
 func _ready() -> void:
 	# software rendering (screenshot runs) is much slower than headless
-	get_tree().create_timer(170.0 if OS.get_cmdline_user_args().is_empty() else 900.0).timeout.connect(func():
+	get_tree().create_timer(300.0 if OS.get_cmdline_user_args().is_empty() else 900.0).timeout.connect(func():
 		print("WATCHDOG: e2e timed out")
 		get_tree().quit(2))
 	var args := OS.get_cmdline_user_args()
@@ -243,7 +243,7 @@ func _run() -> void:
 	await frames(2)
 	check(fishing.auto, "tapping AUTO starts auto fishing")
 	check(ab.text == "STOP", "the AUTO button turns into STOP")
-	Engine.time_scale = 8.0
+	Engine.time_scale = 3.0
 	waited = 0
 	while auto_rarities.size() < 2 and waited < 9000:
 		await get_tree().process_frame

@@ -14,6 +14,7 @@ var sky: SkyController
 var water: WaterBuilder
 var scatter: Scatter
 var village: VillageBuilder
+var pois: PoiBuilder
 var weather_fx: WeatherFX
 var customers: CustomerManager
 var destinations: Dictionary = {}
@@ -54,6 +55,8 @@ func build_async() -> void:
 	village = VillageBuilder.new()
 	village.build(self)
 	destinations = village.destinations
+	pois = PoiBuilder.new()
+	pois.build(self, village)
 	_spawn_smoke()
 	_spawn_tanks()
 	village.apply_pier_upgrades()

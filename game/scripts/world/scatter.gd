@@ -43,7 +43,7 @@ func build(parent: Node3D) -> int:
 			var z := gz + grng.randf_range(-2.2, 2.2)
 			var h := Terrain.height_at(x, z)
 			var roll := grng.randf()
-			if h < 1.4 or h > 9.0 or roll > 0.62 or not _clear_land(x, z):
+			if h < 1.4 or h > 9.0 or roll > 0.62 or not _clear_land(x, z) or Terrain.path_dist(x, z) < 3.0:
 				continue
 			var gkind := "flowers" if roll < 0.05 else "grass"
 			var gs := grng.randf_range(0.8, 1.5)
@@ -108,8 +108,11 @@ func _pick_kind(x: float, z: float, rng: RandomNumberGenerator) -> String:
 	if h < 0.9:
 		return ""
 	var p := Vector2(x, z)
-	if rng.randf() < 0.28:
+	if rng.randf() < 0.28 or Terrain.path_dist(x, z) < 4.5:
 		return ""
+	for poi: Vector2 in Terrain.POI_CLEARINGS:
+		if p.distance_to(poi) < 16.0:
+			return ""
 	# keep plazas, plateaus, water margins clear
 	if p.distance_to(Terrain.VILLAGE) < Terrain.VILLAGE_R + 14.0: return ""
 	if p.distance_to(Terrain.FACTORY) < Terrain.FACTORY_R + 8.0: return ""

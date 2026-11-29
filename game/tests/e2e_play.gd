@@ -52,7 +52,7 @@ func drag(pos: Vector2, rel: Vector2, idx := 0) -> void:
 
 func _ready() -> void:
 	# software rendering (screenshot runs) is much slower than headless
-	get_tree().create_timer(170.0 if OS.get_cmdline_user_args().is_empty() else 480.0).timeout.connect(func():
+	get_tree().create_timer(170.0 if OS.get_cmdline_user_args().is_empty() else 900.0).timeout.connect(func():
 		print("WATCHDOG: e2e timed out")
 		get_tree().quit(2))
 	var args := OS.get_cmdline_user_args()
@@ -272,6 +272,26 @@ func _run() -> void:
 	check(not fishing.auto, "moving the joystick cancels auto fishing")
 	fishing.catch_finished.disconnect(auto_cb)
 	await frames(60)
+
+	print("== treasure chest in the world")
+	var chest_pos := Vector3(32, Terrain.height_at(32.0, 25.0) + 0.2, 28.5)
+	player.teleport(chest_pos, 0.0)
+	await frames(25)
+	var near_it: Interactable = player.nearest
+	check(near_it != null and near_it.action == "chest", "standing by a chest offers 'Open treasure chest'")
+	var money_before: int = Game.money
+	session.world.interact(near_it)
+	await frames(5)
+	check(Game.chest_is_open("c01") and Game.money > money_before, "opening the chest pays out (+$%d)" % (Game.money - money_before))
+	check(not session.world.pois.chest_nodes["c01"].get_node("Beam").visible, "the light beam disappears once opened")
+	await shot("chest_opened")
+	for poi in [["farm", Vector3(85, 0, 38), PI], ["lighthouse", Vector3(70, 0, 80), PI], ["camp", Vector3(126, 0, -62), 0.0], ["ruins", Vector3(-84, 0, -11), 0.0]]:
+		var pp: Vector3 = poi[1]
+		player.teleport(Vector3(pp.x, Terrain.height_at(pp.x, pp.z) + 0.3, pp.z), poi[2])
+		await frames(40)
+		await shot("poi_" + poi[0])
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
 
 	print("== panels")
 	for name in ["inventory", "collection", "tackle", "general", "market", "hatchery", "kitchen", "factory", "guild", "ferry", "settings", "pause"]:

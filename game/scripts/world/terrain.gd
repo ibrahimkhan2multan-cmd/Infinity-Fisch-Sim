@@ -262,6 +262,35 @@ static func on_walk_zone(x: float, z: float) -> bool:
 	return false
 
 
+## Dirt roads that link the village to everything else on the main island.
+const PATHS := [
+	[Vector2(-20, 70), Vector2(20, 62), Vector2(60, 56), Vector2(85, 54), Vector2(100, 34), Vector2(112, 14)],   # farm + cannery
+	[Vector2(-20, 46), Vector2(-24, 10), Vector2(-24, -30), Vector2(-24, -52)],                                   # lake hamlet
+	[Vector2(-20, 46), Vector2(-50, 30), Vector2(-84, 8), Vector2(-96, -14)],                                      # old ruins
+	[Vector2(-40, 62), Vector2(-90, 40), Vector2(-120, 5), Vector2(-139, -17)],                                    # west hut
+	[Vector2(-10, 70), Vector2(30, 85), Vector2(60, 94), Vector2(70, 98)],                                         # lighthouse
+	[Vector2(112, 14), Vector2(120, -30), Vector2(126, -78)],                                                      # riverside camp
+]
+
+
+## Landmarks that keep trees/rocks away from them (see PoiBuilder).
+const POI_CLEARINGS := [Vector2(85, 54), Vector2(70, 98), Vector2(126, -78), Vector2(-84, -20), Vector2(-139, -17)]
+
+
+## Distance to the nearest dirt road (metres).
+static func path_dist(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	var best := 1e9
+	for path: Array in PATHS:
+		for i in path.size() - 1:
+			var a: Vector2 = path[i]
+			var b: Vector2 = path[i + 1]
+			var ab := b - a
+			var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+			best = minf(best, p.distance_to(a + ab * t))
+	return best
+
+
 static func biome_color(x: float, z: float, h: float) -> Color:
 	var p := Vector2(x, z)
 	var snow := p.distance_to(FROST) < FROST_R + 18.0 and h > 0.9
@@ -287,4 +316,8 @@ static func biome_color(x: float, z: float, h: float) -> Color:
 	if h > 9.5:
 		return Color("8a8f86")  # rock
 	var t := clampf((h - 1.0) / 9.0, 0.0, 1.0)
-	return Color("4f9440").lerp(Color("37742f"), t)
+	var grass := Color("4f9440").lerp(Color("37742f"), t)
+	var pd := path_dist(x, z)
+	if pd < 3.4:
+		return grass.lerp(Color("b59a6a"), smoothstep(3.4, 1.4, pd))
+	return grass

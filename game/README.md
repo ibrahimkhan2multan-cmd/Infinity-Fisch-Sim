@@ -16,6 +16,11 @@ audio assets, and no accounts or networking.
 | Cooking | Four station types, 8 recipes with ingredients bought at the General Store; dishes sell for more or give timed fishing buffs. |
 | World | Village, cannery district, lake hamlet, river, ocean, 3 islands reached by ferry, permits that unlock waters, 12-minute day, 5 weather types with rain, fog and lightning. |
 | Progression | XP and levels (quick levelling: gentle XP curve, all XP doubled), 11 upgrades (backpack, tanks, kitchen, factory lines, assistants...), assistant anglers who fish for you, including while the app is closed. |
+| Deep water & piers | The deeper the water you cast into, the rarer the fish (shallow shore: mostly small fish; deep sea: far more rare ones). The **Longer Pier** upgrade (4 levels, +16 m each) extends the village pier out to deep water. Permits and ferry fares were made 3-4x cheaper. |
+| Auto fishing | The AUTO button casts, hooks and reels by itself while you stand still (walk, open a menu or tap again to stop). Its catches are capped by your rod and luck (starter rod: common/uncommon only; legendary needs a top rod and lots of luck) and it uses 80 % of your luck. |
+| Catch celebration | The fish leaps out of the water to the angler, with a splash that grows with rarity, a pop-in rarity-coloured result card, and for rare catches a light beam, screen flash and camera punch. |
+| Exploring | Dirt roads and signposts link the village to a windmill farm, a lighthouse with seagulls, a riverside camp, old ruins and a west-coast hut (with fish stands and talkative NPCs), and 12 hidden treasure chests (light beams mark them) pay coins, bait, pellets, XP and free charms. |
+| Smoothness | Panels no longer rebuild every tick (this caused the freeze after feeding a tank), far NPCs/labels are skipped, menus render at half resolution, and **adaptive resolution** lowers the 3D resolution automatically if the frame rate drops (Settings > Graphics). |
 | Charms | 10 charms sold in the Tackle Shop (Charms tab): **Luck** charms make rarer fish bite, **Calm** charms slow the fish in the reel bar (and shorten its dashes). Wear up to 3 at once (shop or Backpack > Gear); luck adds to rod/bait/food luck, total calm is capped at 50 % so the fight never becomes trivial. Owned and worn charms are saved. |
 | Movement | Faster walk/run (7 / 12 m/s) and higher jump, snappier acceleration, steeper banks can be climbed, and short jump forgiveness (coyote time + input buffer). You can **swim** in the lake, the river and the shallow sea around the main island, so nothing on the main island is blocked; swimming has its own animation, splash sounds and ripple. The open ocean and the other islands are still reachable only by ferry. |
 | Visuals | All art is generated in code (no external assets): shaded terrain with grass/sand/rock detail and wet shorelines, depth-tinted animated water with foam, sun glints and sky reflection, a sky shader with sun/moon and drifting clouds, wind-swaying trees and grass, detailed houses with lit windows at night, a hull-lofted fishing boat that bobs, a smooth-shaded character with a face, 8 distinct rod models (reel, guides, glowing trims on the top rods), richly patterned fish, bobber ripples. The Low graphics preset switches to flat water, cheap ground and a plain sky. |
@@ -48,8 +53,8 @@ Game rules live in `scripts/systems/` and operate on `Game` state, so they are t
 
 ```bash
 godot --headless --path game --import                        # once, builds the class cache
-godot --headless --path game -s res://tests/run_tests.gd      # unit/system tests (~560 checks)
-godot --headless --path game res://tests/e2e_play.tscn        # scripted play-through (~68 checks)
+godot --headless --path game -s res://tests/run_tests.gd      # unit/system tests (~640 checks)
+godot --headless --path game res://tests/e2e_play.tscn        # scripted play-through (~80 checks)
 ```
 
 * `test_compile` loads every script (a parse error otherwise breaks things silently).

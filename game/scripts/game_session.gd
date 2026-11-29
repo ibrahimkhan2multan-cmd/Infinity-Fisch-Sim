@@ -164,6 +164,17 @@ func _on_interacted(action: String, data: Dictionary) -> void:
 		"crate": open_panel("guild", 2)
 		"ferry": open_panel("ferry")
 		"rest": _rest()
+		"talk":
+			var lines: Array = data.get("lines", [])
+			if not lines.is_empty():
+				var i := int(data.get("i", 0))
+				hud.toast("%s: %s" % [data.get("who", ""), lines[i % lines.size()]], "info")
+				data["i"] = i + 1
+		"chest":
+			var msg := Game.open_chest(str(data.get("id", "")), str(data.get("kind", "coins")), PoiBuilder.CHESTS.size())
+			if msg != "":
+				hud.toast(msg, "good")
+				world.pois.apply_chest_state()
 		_:
 			push_warning("Unhandled interaction: " + action)
 

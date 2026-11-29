@@ -452,6 +452,57 @@ func buy_charm(id: String) -> bool:
 
 
 ## "" on success, otherwise why not.
+## Hidden treasure chests (see PoiBuilder.CHESTS). Each opens once and is saved.
+func chests_opened() -> int:
+	return (flags.get("chests", {}) as Dictionary).size()
+
+
+func chest_is_open(id: String) -> bool:
+	return (flags.get("chests", {}) as Dictionary).has(id)
+
+
+## Opens a chest and pays its reward. Returns the message to show ("" if already open).
+func open_chest(id: String, kind: String, total: int) -> String:
+	if chest_is_open(id):
+		return ""
+	var opened: Dictionary = flags.get("chests", {})
+	opened[id] = true
+	flags["chests"] = opened
+	var msg := ""
+	var parts := kind.split(":")
+	match parts[0]:
+		"coins":
+			var amount := int((120 + 35 * level) * (2.5 if parts.size() > 1 and parts[1] == "big" else 1.0))
+			add_money(amount, false)
+			msg = "+$%d" % amount
+		"feed":
+			var n := 6 + level / 3
+			feed_pellets += n
+			msg = "+%d tank pellets" % n
+		"xp":
+			var xpn := 30 + level * 12
+			add_xp(xpn)
+			msg = "+%d XP" % xpn
+		"bait":
+			var pool: Array = Data.baits.keys().filter(func(b): return int(Data.baits[b].price) <= 20 + level * 15)
+			var bid: String = pool[opened.size() % pool.size()] if not pool.is_empty() else "worm"
+			baits[bid] = int(baits.get(bid, 0)) + 8
+			msg = "+8 %s" % Data.baits[bid].name
+		"charm":
+			var cid := parts[1] if parts.size() > 1 else "clover"
+			if Data.charms.has(cid) and not charms_owned.has(cid):
+				charms_owned.append(cid)
+				if charms_equipped.size() < CharmDB.SLOTS:
+					charms_equipped.append(cid)
+				msg = "a %s!" % Data.charms[cid].name
+			else:
+				add_money(300 + 60 * level, false)
+				msg = "+$%d" % (300 + 60 * level)
+	Sfx.play("coin")
+	inventory_changed.emit()
+	return "Treasure chest %d/%d: %s" % [opened.size(), total, msg]
+
+
 func equip_charm(id: String) -> String:
 	if not charms_owned.has(id):
 		return "You do not own that charm."

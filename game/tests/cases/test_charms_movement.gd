@@ -24,7 +24,8 @@ func run(t) -> void:
 	_depth_and_pier(t)
 	_auto_rules(t)
 	_adaptive(t)
-	t.check(_done == 12, "all 12 charm/movement sections ran to the end (%d)" % _done)
+	_pois(t)
+	t.check(_done == 13, "all 13 charm/movement sections ran to the end (%d)" % _done)
 
 
 func _fresh() -> void:
@@ -366,4 +367,75 @@ func _adaptive(t) -> void:
 	t.check(is_equal_approx(r4[0], 1.0) or r4[0] < 1.0, "30 fps cap uses its own target")
 	var r5: Array = S.adapt_step(1.0, 0.65, 29.0, 30, 0)
 	t.check(is_equal_approx(r5[0], 1.0), "29 fps is healthy under a 30 fps cap")
+	_done += 1
+
+
+## Flood fill over dry, walkable ground from the village; returns a callable(Vector2)->bool.
+func _dry_reach() -> Callable:
+	var step := 4.0
+	var half := 100
+	var size := half * 2 + 1
+	var seen := PackedByteArray()
+	seen.resize(size * size)
+	var stack: Array[Vector2i] = [Vector2i(int(Terrain.VILLAGE.x / step) + half, int(Terrain.VILLAGE.y / step) + half)]
+	seen[stack[0].y * size + stack[0].x] = 1
+	while not stack.is_empty():
+		var c: Vector2i = stack.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if n.x < 0 or n.y < 0 or n.x >= size or n.y >= size or seen[n.y * size + n.x] == 1:
+				continue
+			var x := (n.x - half) * step
+			var z := (n.y - half) * step
+			if Terrain.walkable(x, z) and Terrain.water_level_at(x, z) == -INF:
+				seen[n.y * size + n.x] = 1
+				stack.append(n)
+	return func(p: Vector2) -> bool:
+		return seen[(int(roundf(p.y / step)) + half) * size + int(roundf(p.x / step)) + half] == 1
+
+
+func _pois(t) -> void:
+	var reach := _dry_reach()
+	t.check(PoiBuilder.CHESTS.size() == 12, "12 treasure chests")
+	var ids := {}
+	for c in PoiBuilder.CHESTS:
+		ids[c[0]] = true
+		var p: Vector2 = c[1]
+		t.check(reach.call(p), "chest %s at %s is reachable on foot from the village" % [c[0], p])
+		t.check(Terrain.height_at(p.x, p.y) > 1.5, "chest %s is on dry land" % c[0])
+	t.check(ids.size() == 12, "chest ids are unique")
+	for p in Terrain.POI_CLEARINGS:
+		t.check(reach.call(p), "landmark at %s is reachable on foot" % p)
+		t.check(Terrain.path_dist(p.x, p.y) < 40.0, "landmark at %s is near a road (%.0f m)" % [p, Terrain.path_dist(p.x, p.y)])
+	# roads
+	t.check(Terrain.path_dist(-20.0, 46.0) < 1.0, "a road leaves the village")
+	var road_c := Terrain.biome_color(-24.0, -20.0, 4.4)
+	var grass_c := Terrain.biome_color(-60.0, -60.0, 4.4)
+	t.check(road_c.r > grass_c.r + 0.1, "roads are drawn lighter than the grass")
+	# chest rewards
+	_fresh()
+	Game.level = 10
+	var m0: int = Game.money
+	var msg: String = Game.open_chest("c01", "coins", 12)
+	t.check(msg.contains("1/12") and Game.money > m0, "opening a coin chest pays money (%s)" % msg)
+	t.check(Game.open_chest("c01", "coins", 12) == "" and Game.chest_is_open("c01"), "a chest opens only once")
+	var f0: int = Game.feed_pellets
+	Game.open_chest("c02", "feed", 12)
+	t.check(Game.feed_pellets > f0, "feed chest gives pellets")
+	t.check(Game.open_chest("c03", "charm:shell", 12).contains("Shell") or Game.charms_owned.has("shell"), "charm chest gives the charm")
+	t.check(Game.charms_owned.has("shell") and Game.charms_equipped.has("shell"), "the charm is owned and worn")
+	var m1: int = Game.money
+	Game.open_chest("c04", "charm:shell", 12)
+	t.check(Game.money > m1, "a duplicate charm turns into money")
+	var b0 := int(Game.baits.values().reduce(func(a, b): return a + b, 0))
+	Game.open_chest("c05", "bait", 12)
+	t.check(int(Game.baits.values().reduce(func(a, b): return a + b, 0)) == b0 + 8, "bait chest gives 8 bait")
+	Game.open_chest("c06", "xp", 12)
+	t.check(Game.chests_opened() == 6, "chest counter (%d)" % Game.chests_opened())
+	# saved
+	var d: Dictionary = Game.to_dict()
+	Game.reset_new_game()
+	t.check(Game.chests_opened() == 0, "new game has all chests closed")
+	Game.from_dict(d)
+	t.check(Game.chests_opened() == 6 and Game.chest_is_open("c03"), "opened chests survive save/load")
 	_done += 1

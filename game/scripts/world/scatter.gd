@@ -119,7 +119,7 @@ func _pick_kind(x: float, z: float, rng: RandomNumberGenerator) -> String:
 	if p.distance_to(Terrain.HAMLET) < Terrain.HAMLET_R + 6.0: return ""
 	if p.distance_to(Terrain.LAKE_C) < Terrain.LAKE_R + 9.0: return ""
 	if Terrain.river_info(x, z)[0] < 10.0: return ""
-	if p.distance_to(Terrain.BOG) < 33.0 or p.distance_to(Terrain.FROST) < 31.0 or p.distance_to(Terrain.TRENCH) < 16.0:
+	if p.distance_to(Terrain.BOG) < 33.0 or p.distance_to(Terrain.FROST) < 31.0 or p.distance_to(Terrain.TRENCH) < 30.0:
 		return ""
 	var r := rng.randf()
 	if p.distance_to(Terrain.BOG) < Terrain.BOG_R + 8.0:

@@ -339,24 +339,62 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 	title_label.position = Vector3(center.x, ISLAND_SIGN_Y, center.y)
 	world.add_child(title_label)
 	var plaza := center
-	match id:
-		"bog":
-			for i in 3:
-				var a := TAU * i / 3.0 + 0.5
-				var p := center + Vector2.from_angle(a) * 14.0
-				_building("", p, _face(p, plaza), 6, 5, 3.0, Color("8a6a3a"), Color("55663a"), {"chimney": i == 0})
-			_market_stand(center + Vector2(2, 3), "Bog Fish Stand", Color("55663a"))
-		"frost":
-			var ib := MeshBuilder.new()
-			ib.sphere(Vector3(0, 0, 0), 4.2, Color("eef6fb"), 10, 6, Vector3(1, 0.8, 1))
-			ib.box(Vector3(0, 0.9, 4.0), Vector3(1.6, 1.8, 1.4), Color("c9d8e0"))
-			var ig := _prop(ib.build(), Vector3(center.x - 8, 2.6, center.y - 4), _face(center + Vector2(-8, -4), plaza), Vector3(6, 3, 6))
-			ig.name = "Igloo"
-			_building("", center + Vector2(10, -6), _face(center + Vector2(10, -6), plaza), 6, 5, 3.0, Color("9ab8d0"), Color("3a6ea5"), {"chimney": true})
-			_market_stand(center + Vector2(2, 4), "Frostfin Fish Stand", Color("3a6ea5"))
-		"trench":
-			_building("", center + Vector2(-3, -3), _face(center + Vector2(-3, -3), plaza), 6, 5, 3.0, Color("6d6a66"), Color("a8386a"), {})
-			_market_stand(center + Vector2(3, 3), "Trench Fish Stand", Color("a8386a"))
+	if id == "frost":
+		var ib := MeshBuilder.new()
+		ib.sphere(Vector3(0, 0, 0), 4.2, Color("eef6fb"), 10, 6, Vector3(1, 0.8, 1))
+		ib.box(Vector3(0, 0.9, 4.0), Vector3(1.6, 1.8, 1.4), Color("c9d8e0"))
+		var ig := _prop(ib.build(), Vector3(center.x + 4, 2.6, center.y - 6), _face(center + Vector2(4, -6), plaza), Vector3(6, 3, 6))
+		ig.name = "Igloo"
+	var market_names := {"bog": "Bog Fish Stand", "frost": "Frostfin Fish Stand", "trench": "Trench Fish Stand"}
+	var market_colors := {"bog": Color("55663a"), "frost": Color("3a6ea5"), "trench": Color("a8386a")}
+	_market_stand(center + Vector2(2, 3), market_names[id], market_colors[id])
+	_island_services(center, home_dir, id, start, side)
+
+
+## Every ferry island gets the same services as Driftwood Village (compact versions), so
+## you can shop, rest, cook, breed and can fish without sailing home.
+const _ISLAND_STYLE := {
+	"bog": {"wall": Color("8a6a3a"), "roof": Color("55663a"), "ring": 21.0,
+		"names": ["Moss", "Bramble", "Old Tarn", "Wren", "Fenn", "Sedge", "Cook Mud"]},
+	"frost": {"wall": Color("9ab8d0"), "roof": Color("3a6ea5"), "ring": 20.0,
+		"names": ["Ivar", "Sigrid", "Bjorn", "Elsa", "Nils", "Freya", "Cook Olaf"]},
+	"trench": {"wall": Color("6d6a66"), "roof": Color("a8386a"), "ring": 18.0,
+		"names": ["Dex", "Kora", "Rook", "Vela", "Juno", "Brix", "Cook Zed"]},
+}
+const _ISLAND_SERVICES := [
+	# label, prompt, action, w, d, h, accent colour, npc title
+	["TACKLE SHOP", "Tackle Shop", "shop_tackle", 7.0, 5.5, 3.6, "d9534f", "Tackle Trader"],
+	["GENERAL STORE", "General Store", "shop_general", 8.0, 5.5, 3.6, "3a9a6a", "Shopkeeper"],
+	["FISHING GUILD", "Fishing Guild", "guild", 9.0, 6.0, 4.4, "6b4a8a", "Guild Clerk"],
+	["HATCHERY", "Hatchery (manage your tanks)", "hatchery", 8.0, 6.0, 3.8, "2f6f8a", "Fish Breeder"],
+	["KITCHEN", "Kitchen (cook)", "kitchen", 7.0, 5.0, 3.4, "c0603a", "Chef"],
+	["CANNERY OFFICE", "Cannery Office (factory)", "factory", 9.0, 6.0, 4.6, "5a5f6b", "Factory Clerk"],
+	["HOME", "Rest until morning & save", "rest", 6.0, 5.0, 3.4, "8a4a3a", ""],
+]
+
+
+func _island_services(center: Vector2, home_dir: Vector2, id: String, pier_start: Vector2, side: Vector2) -> void:
+	var st: Dictionary = _ISLAND_STYLE[id]
+	var ring: float = st["ring"]
+	var a0 := atan2(home_dir.y, home_dir.x)        # direction of the pier landing
+	var n := _ISLAND_SERVICES.size()
+	for i in n:
+		var sv: Array = _ISLAND_SERVICES[i]
+		# spread over the 280 degrees away from the pier so the landing path stays open
+		var ang := a0 + deg_to_rad(40.0) + deg_to_rad(280.0) * float(i) / float(n - 1)
+		var pos := center + Vector2.from_angle(ang) * ring
+		var yaw := _face(pos, center)
+		var accent := Color(str(sv[6]))
+		var b := _building(str(sv[0]), pos, yaw, float(sv[3]), float(sv[4]), float(sv[5]),
+			st["wall"], st["roof"], {"awning": str(sv[2]).begins_with("shop_"), "awning_color": accent, "chimney": i % 3 == 0})
+		_door_interact(b, float(sv[4]), 2.0, str(sv[1]), str(sv[2]))
+		if str(sv[7]) != "":
+			var off := Vector3(1.4, 0, float(sv[4]) * 0.5 + 1.3).rotated(Vector3.UP, b.rotation.y)
+			_npc(str(st["names"][i]), str(sv[7]), b.position + off, b.rotation.y, accent, Color("3a3a4a"), accent.darkened(0.3))
+	# dock crate (assistant catches) beside the landing
+	var cp := pier_start - home_dir * 2.5 + side * 3.2
+	_prop(_crate_mesh(), Vector3(cp.x, _gy(cp.x, cp.y), cp.y), 0.3, Vector3(1.4, 1.2, 1.4))
+	_interact_at(Vector3(cp.x, _gy(cp.x, cp.y) + 1.0, cp.y), "Dock Crate (assistant catches)", "crate", 3.4)
 
 
 const ISLAND_SIGN_Y := 12.0

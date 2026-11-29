@@ -33,7 +33,7 @@ const BOG_R := 55.0
 const FROST := Vector2(-255, -205)
 const FROST_R := 50.0
 const TRENCH := Vector2(-290, 250)
-const TRENCH_R := 26.0
+const TRENCH_R := 42.0
 const ISLAND_Y := 2.6
 
 const RIVER := [Vector2(62, -68), Vector2(85, -60), Vector2(105, -48), Vector2(126, -40),
@@ -112,7 +112,7 @@ static func height_at(x: float, z: float) -> float:
 	h = _flatten(h, p, HAMLET, HAMLET_R, HAMLET_Y)
 	h = _flatten(h, p, BOG, 30.0, ISLAND_Y)
 	h = _flatten(h, p, FROST, 28.0, ISLAND_Y)
-	h = _flatten(h, p, TRENCH, 14.0, ISLAND_Y)
+	h = _flatten(h, p, TRENCH, 26.0, ISLAND_Y)
 	# lake basin
 	var dl := p.distance_to(LAKE_C)
 	if dl < LAKE_R + 12.0:

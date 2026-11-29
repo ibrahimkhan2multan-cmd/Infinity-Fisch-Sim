@@ -293,6 +293,44 @@ func _run() -> void:
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 
+	print("== every island has every shop")
+	var need := ["shop_tackle", "shop_general", "guild", "hatchery", "kitchen", "factory", "rest", "market", "crate", "ferry"]
+	for isl in [["Stilt Village", Terrain.BOG], ["Frostfin Outpost", Terrain.FROST], ["Trench Platform", Terrain.TRENCH]]:
+		var ic: Vector2 = isl[1]
+		var have := {}
+		var doors: Array[Interactable] = []
+		for ch in session.world.get_children():
+			if ch is Interactable and Vector2(ch.position.x, ch.position.z).distance_to(ic) < 85.0:
+				have[ch.action] = true
+				doors.append(ch)
+		var missing: Array = need.filter(func(a): return not have.has(a))
+		check(missing.is_empty(), "%s has all services (missing: %s)" % [isl[0], str(missing)])
+		# walk to each door: it must stand on dry, walkable ground and be offered by the player's sensor
+		var reachable := 0
+		for it in doors:
+			if Terrain.walkable(it.position.x, it.position.z) and it.position.y > Terrain.height_at(it.position.x, it.position.z) - 0.5:
+				reachable += 1
+		check(reachable == doors.size(), "%s: every service point is on walkable ground (%d/%d)" % [isl[0], reachable, doors.size()])
+		var tk: Interactable = null
+		for it in doors:
+			if it.action == "shop_tackle":
+				tk = it
+		if tk != null:
+			player.teleport(Vector3(tk.position.x, Terrain.height_at(tk.position.x, tk.position.z) + 0.3, tk.position.z), 0.0)
+			await frames(25)
+			var ni: Interactable = player.nearest
+			check(ni != null and ni.action == "shop_tackle", "%s: standing at the tackle shop door offers the shop" % isl[0])
+			session.world.interact(ni)
+			await frames(6)
+			check(session.is_panel_open(), "%s: the tackle shop panel opens" % isl[0])
+			(session.panels["tackle"] as PanelBase).close_panel()
+			await frames(6)
+		player.teleport(Vector3(ic.x, Terrain.height_at(ic.x, ic.y) + 3.0, ic.y + 8.0), PI)
+		await frames(40)
+		await shot("island_" + str(isl[0]).to_lower().replace(" ", "_"))
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+
 	print("== panels")
 	for name in ["inventory", "collection", "tackle", "general", "market", "hatchery", "kitchen", "factory", "guild", "ferry", "settings", "pause"]:
 		session.open_panel(name)

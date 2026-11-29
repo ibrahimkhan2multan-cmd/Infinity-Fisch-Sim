@@ -25,7 +25,8 @@ func run(t) -> void:
 	_auto_rules(t)
 	_adaptive(t)
 	_pois(t)
-	t.check(_done == 13, "all 13 charm/movement sections ran to the end (%d)" % _done)
+	_area_floors(t)
+	t.check(_done == 14, "all 14 charm/movement sections ran to the end (%d)" % _done)
 
 
 func _fresh() -> void:
@@ -438,4 +439,27 @@ func _pois(t) -> void:
 	t.check(Game.chests_opened() == 0, "new game has all chests closed")
 	Game.from_dict(d)
 	t.check(Game.chests_opened() == 6 and Game.chest_is_open("c03"), "opened chests survive save/load")
+	_done += 1
+
+
+## Every paid area's cheapest fish must pay at least 30 coins, and that floor rises area by area.
+func _area_floors(t) -> void:
+	var order: Array = ["mirror_lake", "open_sea", "mangrove", "frostfin", "abyss"]
+	var prev := 29
+	for id in order:
+		var loc = Data.locations[id]
+		var worst := 999999
+		for sp in Data.fish.values():
+			for w in sp.waters:
+				if loc.waters.has(w):
+					worst = mini(worst, sp.price)
+		t.check(worst >= 30, "%s: cheapest fish pays at least 30 (%d)" % [id, worst])
+		t.check(worst > prev or id == "mirror_lake", "%s: cheapest fish is worth more than the previous area's (%d > %d)" % [id, worst, prev])
+		prev = worst
+	# inside each water the rarer tiers still pay more than the common ones
+	for sp in Data.fish.values():
+		for sp2 in Data.fish.values():
+			if sp.rarity < sp2.rarity and sp.waters == sp2.waters and sp.waters[0] != "shore":
+				if sp.price >= sp2.price:
+					t.check(false, "%s should pay less than %s" % [sp.id, sp2.id])
 	_done += 1

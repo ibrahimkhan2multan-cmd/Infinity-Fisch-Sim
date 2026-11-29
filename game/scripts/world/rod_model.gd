@@ -119,6 +119,24 @@ static func _style(id: String) -> Dictionary:
 			d.merge({"grip": Color("d6eefc"), "accent": Color("c9ecff"), "glow": Color("8fe6ff"), "reel": 0.075, "metal": Color("cfe9f6"), "bend": 0.1, "pattern": "gradient", "crystal": true, "gem": true}, true)
 		"abyss_rod":
 			d.merge({"grip": Color("241a38"), "accent": Color("7a45c9"), "glow": Color("b57bff"), "reel": 0.08, "metal": Color("4d3a70"), "bend": 0.1, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
+		"driftwood_rod":
+			d.merge({"grip": Color("7a5a3a"), "accent": Color("d9cfb4"), "reel": 0.0, "metal": Color("9a8a70"), "bend": 0.24, "pattern": "gradient"}, true)
+		"willow_rod":
+			d.merge({"grip": Color("5a4a2e"), "accent": Color("b9d49a"), "reel": 0.05, "metal": Color("a9b08a"), "bend": 0.22, "pattern": "gradient", "rings": true}, true)
+		"surf_rod":
+			d.merge({"grip": Color("2a2f36"), "accent": Color("f0d070"), "reel": 0.07, "metal": Color("c9ced4"), "bend": 0.14, "pattern": "carbon", "rings": true}, true)
+		"root_rod":
+			d.merge({"grip": Color("3a2a1a"), "accent": Color("8a6a3a"), "reel": 0.06, "metal": Color("8a7a60"), "bend": 0.15, "pattern": "bamboo", "rings": true}, true)
+		"coral_rod":
+			d.merge({"grip": Color("fff0f6"), "accent": Color("ff9ad0"), "glow": Color("ff8ad0"), "reel": 0.075, "metal": Color("f0c0d8"), "bend": 0.12, "pattern": "gradient", "gem": true, "rings": true}, true)
+		"storm_rod":
+			d.merge({"grip": Color("1f2433"), "accent": Color("7a8fff"), "glow": Color("9ab0ff"), "reel": 0.08, "metal": Color("aab4e8"), "bend": 0.11, "pattern": "carbon", "gem": true, "rings": true}, true)
+		"tide_rod":
+			d.merge({"grip": Color("123a3a"), "accent": Color("5affd8"), "glow": Color("4affd0"), "reel": 0.08, "metal": Color("9ae8d8"), "bend": 0.1, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
+		"ember_rod":
+			d.merge({"grip": Color("2a1410"), "accent": Color("ff7a3a"), "glow": Color("ff6a2a"), "reel": 0.085, "metal": Color("e0702a"), "bend": 0.1, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
+		"relic_rod":
+			d.merge({"grip": Color("1a3a3a"), "accent": Color("b9fff0"), "glow": Color("7fffe0"), "reel": 0.095, "metal": Color("9ae8d8"), "bend": 0.08, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
 		"infinity_rod":
 			d.merge({"grip": Color("7a4a14"), "accent": Color("fff0b0"), "glow": Color("ffd34a"), "reel": 0.09, "metal": Color("f0c24a"), "bend": 0.09, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
 	return d

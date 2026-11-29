@@ -77,8 +77,10 @@ func _build_ui() -> void:
 	ferry.travel_requested.connect(_travel)
 	panels["ferry"] = ferry
 	panels["settings"] = PanelSettings.new()
+	panels["mystery"] = PanelMystery.new()
 	var pause := PanelPause.new()
 	pause.settings_requested.connect(func(): open_panel("settings"))
+	pause.journal_requested.connect(func(): _open_mystery("journal"))
 	pause.menu_requested.connect(_quit_to_menu)
 	panels["pause"] = pause
 	for k in panels:
@@ -136,6 +138,11 @@ func open_panel(name: String, tab := 0) -> void:
 	p.open_panel(tab)
 
 
+func _open_mystery(mode: String, target := "") -> void:
+	(panels["mystery"] as PanelMystery).show_mode(mode, target)
+	open_panel("mystery")
+
+
 func _on_panel_closed(p: PanelBase) -> void:
 	if _open != p:
 		return
@@ -165,6 +172,18 @@ func _on_interacted(action: String, data: Dictionary) -> void:
 		"factory": open_panel("factory")
 		"crate": open_panel("guild", 2)
 		"ferry": open_panel("ferry")
+		"stone": _open_mystery("stone", str(data.get("id", "")))
+		"hermit": _open_mystery("hermit")
+		"keyhole":
+			var r := Mystery.try_place(str(data.get("id", "")))
+			if str(r["text"]) != "":
+				hud.toast(str(r["text"]), "good" if bool(r["ok"]) else "bad")
+			world.pois.apply_mystery_state()
+		"vault":
+			var t := Mystery.claim_reward()
+			if t != "":
+				hud.toast(t, "rare")
+			world.pois.apply_mystery_state()
 		"rest": _rest()
 		"talk":
 			var lines: Array = data.get("lines", [])

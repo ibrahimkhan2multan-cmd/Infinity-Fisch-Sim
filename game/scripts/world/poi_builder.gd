@@ -39,6 +39,11 @@ func build(p_world: Node3D, p_village: VillageBuilder) -> void:
 	for c in CHESTS:
 		_chest(c[0], c[1], c[2])
 	apply_chest_state()
+	_mystery()
+	apply_mystery_state()
+	var cb := func(): apply_mystery_state()
+	Game.items_changed.connect(cb)
+	world.tree_exiting.connect(func(): Game.items_changed.disconnect(cb))
 
 
 func apply_chest_state() -> void:
@@ -140,8 +145,8 @@ func _farmstead(c: Vector2) -> void:
 	sails.position = Vector3(0, 8.2, 2.1)
 	var sb := MeshBuilder.new()
 	sb.cylinder(Vector3(0, 0, -0.4), 0.22, 0.22, 0.9, 6, Color("4a3a2a"), Color(0, 0, 0, 0), Basis(Vector3.RIGHT, PI * 0.5))
-	for i in 4:
-		var a := i * PI * 0.5
+	for i in Mystery.WINDMILL_SAILS:
+		var a := i * TAU / float(Mystery.WINDMILL_SAILS)
 		var dir := Vector3(sin(a), cos(a), 0)
 		sb.box(dir * 3.4, Vector3(0.18, 6.2, 0.1), Color("6b4a2b"), Basis(Vector3.BACK, -a))
 		sb.box(dir * 3.9 + Vector3(sin(a + PI * 0.5), cos(a + PI * 0.5), 0) * 0.55, Vector3(1.0, 4.0, 0.06), Color("efe7d4"),
@@ -187,6 +192,7 @@ func _farmstead(c: Vector2) -> void:
 		"The deeper you cast, the better the fish bite. Buy the Longer Pier at the General Store!",
 		"Charms are worth a fortune - I heard there are chests hidden all over the island.",
 		"Calm charms slow the fish down in the reel bar. Great for beginners.",
+		"They say a hermit lives out west, past the ruins, and speaks only in riddles.",
 	])
 	var lab := Props.label("WINDMILL FARM", 0.9, Color("ffe6a0"), 14)
 	lab.position = _pos(c + Vector2(0, 0), 9.5)
@@ -306,6 +312,7 @@ func _camp(c: Vector2) -> void:
 		"Look for the beams of light - every glowing chest holds a prize.",
 		"Rain and night change which fish bite. Bring the right bait!",
 		"If you fall in the river, just swim to the bank - you'll climb out.",
+		"Strange rune stones stand in the wild. The hermit west of the ruins knows about them.",
 	])
 	var lab := Props.label("RIVERSIDE CAMP", 0.8, Color("ffe6a0"), 14)
 	lab.position = _pos(c, 6.0)
@@ -318,8 +325,8 @@ func _ruins(c: Vector2) -> void:
 	var mb := MeshBuilder.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
-	for i in 9:
-		var a := i * TAU / 9.0
+	for i in Mystery.RUINS_PILLARS:
+		var a := i * TAU / float(Mystery.RUINS_PILLARS)
 		var p := c + Vector2.from_angle(a) * 6.0
 		var y := _gy(p.x, p.y) - _gy(c.x, c.y)
 		var h := rng.randf_range(1.6, 3.4) if i % 3 != 0 else rng.randf_range(0.6, 1.1)
@@ -381,7 +388,7 @@ func _signposts() -> void:
 
 # ---- treasure chests ------------------------------------------------------------------------
 
-func _chest(id: String, p: Vector2, kind: String) -> void:
+func _chest(id: String, p: Vector2, kind: String, action := "chest", prompt := "Open treasure chest") -> void:
 	var root := Node3D.new()
 	root.name = "Chest_" + id
 	root.position = _pos(p)
@@ -417,7 +424,7 @@ func _chest(id: String, p: Vector2, kind: String) -> void:
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var col := Color("ffd36a") if not kind.begins_with("charm") else Color("9ae8ff")
+	var col := Color("ffd36a") if not (kind.begins_with("charm") or kind == "relic") else Color("9ae8ff")
 	bm.albedo_color = Color(col.r, col.g, col.b, 0.22)
 	cm.material = bm
 	beam.mesh = cm
@@ -433,9 +440,125 @@ func _chest(id: String, p: Vector2, kind: String) -> void:
 	cs.position = Vector3(0, 0.45, 0)
 	body.add_child(cs)
 	root.add_child(body)
-	var it := Interactable.new().setup("Open treasure chest", "chest", 2.6, {"id": id, "kind": kind})
+	var it := Interactable.new().setup(prompt, action, 2.6, {"id": id, "kind": kind})
 	it.name = "Use"
 	it.position = Vector3(0, 1.0, 0)
 	root.add_child(it)
 	world.add_child(root)
 	chest_nodes[id] = root
+
+
+# ---- the island mystery (see Mystery) ----------------------------------------------------
+
+var _stones: Dictionary = {}       # key id -> Node3D
+var _holes: Dictionary = {}        # hole id -> Node3D
+var _hermit_it: Interactable
+
+
+func _mystery() -> void:
+	# Hermit Orrin
+	var hp := _pos(Mystery.HERMIT_POS)
+	var hermit := village._npc("Hermit Orrin", "Keeper of Secrets", hp, 0.6, Color("4a3a6a"), Color("2a2a3a"), Color("2a1f3a"), "hood")
+	hermit.name = "HermitOrrin"
+	_hermit_it = Interactable.new().setup("Speak with Hermit Orrin", "hermit", 3.4, {})
+	_hermit_it.position = hp + Vector3(0, 1.0, 0)
+	world.add_child(_hermit_it)
+	village._prop(Props.lantern_post(), _pos(Mystery.HERMIT_POS + Vector2(2.5, 1.5)))
+	# rune stones
+	for k in Mystery.STONES:
+		var st: Dictionary = Mystery.STONES[k]
+		var col: Color = Mystery.KEY_COLORS[k]
+		var root := Node3D.new()
+		root.name = "RuneStone_" + k
+		root.position = _pos(st["pos"])
+		var mb := MeshBuilder.new()
+		mb.box(Vector3(0, 0.25, 0), Vector3(1.9, 0.5, 1.9), Color("6f7077"))
+		mb.box(Vector3(0, 1.7, 0), Vector3(1.0, 2.6, 0.55), Color("8a8c92"))
+		mb.cone(Vector3(0, 3.0, 0), 0.62, 0.55, 4, Color("8a8c92"))
+		var glow := MeshBuilder.new()
+		glow.ellipsoid(Vector3(0, 1.8, 0.3), Vector3(0.28, 0.5, 0.06), col, col.lightened(0.3), 8, 5)
+		glow.ellipsoid(Vector3(0, 1.1, 0.3), Vector3(0.2, 0.2, 0.06), col, col.lightened(0.3), 8, 5)
+		var smi := MeshInstance3D.new()
+		smi.mesh = mb.build()
+		root.add_child(smi)
+		var glyph_mesh := ArrayMesh.new()
+		glow.add_surface(glyph_mesh, MeshBuilder.glow_material(3.0))
+		var mi := MeshInstance3D.new()
+		mi.name = "Glyph"
+		mi.mesh = glyph_mesh
+		root.add_child(mi)
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.9, 3.0, 1.9)
+		cs.shape = box
+		cs.position = Vector3(0, 1.5, 0)
+		body.add_child(cs)
+		root.add_child(body)
+		var lab := Props.label(String(st["name"]).to_upper(), 0.6, col, 12)
+		lab.position = Vector3(0, 4.2, 0)
+		root.add_child(lab)
+		var it := Interactable.new().setup("Examine the %s" % st["name"], "stone", 3.2, {"id": k})
+		it.position = Vector3(0, 1.0, 1.6)
+		root.add_child(it)
+		world.add_child(root)
+		_stones[k] = root
+	# keyholes (appear once the hermit's verses are understood)
+	for h in Mystery.HOLES:
+		var hd: Dictionary = Mystery.HOLES[h]
+		var key: String = hd["key"]
+		var col: Color = Mystery.KEY_COLORS[key] if key != "" else Color("8a6a4a")
+		var root := Node3D.new()
+		root.name = "Keyhole_" + h
+		root.position = _pos(hd["pos"])
+		var mb := MeshBuilder.new()
+		mb.cylinder(Vector3.ZERO, 0.55, 0.45, 1.1, 8, Color("7a7c82"))
+		mb.cylinder(Vector3(0, 1.1, 0), 0.62, 0.62, 0.14, 8, Color("a9aeb5"))
+		var mi := MeshInstance3D.new()
+		mi.mesh = mb.build()
+		root.add_child(mi)
+		var gm := MeshBuilder.new()
+		gm.ellipsoid(Vector3(0, 1.4, 0), Vector3(0.24, 0.3, 0.24), col, col.lightened(0.25), 8, 5)
+		var gem := MeshInstance3D.new()
+		gem.name = "Gem"
+		var gmesh := ArrayMesh.new()
+		gm.add_surface(gmesh, MeshBuilder.glow_material(3.0))
+		gem.mesh = gmesh
+		gem.visible = false
+		root.add_child(gem)
+		var lab := Props.label("KEYHOLE" if key != "" else "RUSTED LOCK", 0.5, col, 11)
+		lab.position = Vector3(0, 2.3, 0)
+		root.add_child(lab)
+		var it := Interactable.new().setup("Use a key here" if key != "" else "Inspect the old lock", "keyhole", 2.8, {"id": h})
+		it.name = "Use"
+		it.position = Vector3(0, 1.0, 0.8)
+		root.add_child(it)
+		world.add_child(root)
+		_holes[h] = root
+	# the vault: a glowing chest inside the ring of ruins, hidden until all keys are placed
+	_chest("vault", Mystery.VAULT_POS, "relic", "vault", "Open the sealed vault")
+
+
+func apply_mystery_state() -> void:
+	if _hermit_it == null:
+		return
+	for k in _stones:
+		var n: Node3D = _stones[k]
+		var held := Mystery.has_key(k)
+		(n.get_node("Glyph") as MeshInstance3D).visible = not held
+	var open := Mystery.doors_open()
+	for h in _holes:
+		var n: Node3D = _holes[h]
+		n.visible = open
+		var it := n.get_node("Use") as Interactable
+		it.set_deferred("monitorable", open)
+		var key: String = Mystery.HOLES[h]["key"]
+		(n.get_node("Gem") as MeshInstance3D).visible = key != "" and Mystery.is_placed(key)
+	var v: Node3D = chest_nodes.get("vault")
+	if v != null:
+		var show := Mystery.vault_open()
+		v.visible = show
+		var fin := Mystery.done()
+		(v.get_node("Lid") as Node3D).rotation.x = -1.9 if fin else 0.0
+		(v.get_node("Beam") as Node3D).visible = show and not fin
+		(v.get_node("Use") as Interactable).set_deferred("monitorable", show and not fin)

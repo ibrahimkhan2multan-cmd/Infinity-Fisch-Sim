@@ -98,7 +98,8 @@ func _clear_land(x: float, z: float) -> bool:
 	if p.distance_to(Terrain.LAKE_C) < Terrain.LAKE_R + 6.0: return false
 	if Terrain.river_info(x, z)[0] < 7.0: return false
 	if p.distance_to(Terrain.BOG) < Terrain.BOG_R + 6.0 or p.distance_to(Terrain.FROST) < Terrain.FROST_R + 4.0 \
-			or p.distance_to(Terrain.TRENCH) < Terrain.TRENCH_R + 6.0:
+			or p.distance_to(Terrain.TRENCH) < Terrain.TRENCH_R + 6.0 \
+			or p.distance_to(Terrain.CORAL) < Terrain.CORAL_R + 6.0 or p.distance_to(Terrain.EMBER) < Terrain.EMBER_R + 6.0:
 		return false
 	return true
 
@@ -113,13 +114,17 @@ func _pick_kind(x: float, z: float, rng: RandomNumberGenerator) -> String:
 	for poi: Vector2 in Terrain.POI_CLEARINGS:
 		if p.distance_to(poi) < 16.0:
 			return ""
+	for poi: Vector2 in Terrain.MYSTERY_CLEARINGS:
+		if p.distance_to(poi) < 12.0:
+			return ""
 	# keep plazas, plateaus, water margins clear
 	if p.distance_to(Terrain.VILLAGE) < Terrain.VILLAGE_R + 14.0: return ""
 	if p.distance_to(Terrain.FACTORY) < Terrain.FACTORY_R + 8.0: return ""
 	if p.distance_to(Terrain.HAMLET) < Terrain.HAMLET_R + 6.0: return ""
 	if p.distance_to(Terrain.LAKE_C) < Terrain.LAKE_R + 9.0: return ""
 	if Terrain.river_info(x, z)[0] < 10.0: return ""
-	if p.distance_to(Terrain.BOG) < 33.0 or p.distance_to(Terrain.FROST) < 31.0 or p.distance_to(Terrain.TRENCH) < 30.0:
+	if p.distance_to(Terrain.BOG) < 33.0 or p.distance_to(Terrain.FROST) < 31.0 or p.distance_to(Terrain.TRENCH) < 30.0 \
+			or p.distance_to(Terrain.CORAL) < 34.0 or p.distance_to(Terrain.EMBER) < 34.0:
 		return ""
 	var r := rng.randf()
 	if p.distance_to(Terrain.BOG) < Terrain.BOG_R + 8.0:

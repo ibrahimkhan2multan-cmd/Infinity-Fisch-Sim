@@ -11,7 +11,7 @@ func run(t) -> void:
 
 func _data(t) -> void:
 	t.check(Data.fish.size() >= 45, "at least 45 fish species (have %d)" % Data.fish.size())
-	for w in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep"]:
+	for w in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep", "reef", "ember"]:
 		var pool := Data.fish_for_water(w)
 		t.check(pool.size() >= 6, "water '%s' has >= 6 species (have %d)" % [w, pool.size()])
 		var rarities := {}

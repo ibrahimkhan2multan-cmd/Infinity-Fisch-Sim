@@ -34,6 +34,10 @@ const FROST := Vector2(-255, -205)
 const FROST_R := 50.0
 const TRENCH := Vector2(-290, 250)
 const TRENCH_R := 42.0
+const CORAL := Vector2(300, -195)
+const CORAL_R := 46.0
+const EMBER := Vector2(45, -335)
+const EMBER_R := 46.0
 const ISLAND_Y := 2.6
 
 const RIVER := [Vector2(62, -68), Vector2(85, -60), Vector2(105, -48), Vector2(126, -40),
@@ -72,6 +76,8 @@ static func signed_dist(x: float, z: float) -> float:
 	best = maxf(best, BOG_R - Vector2(x, z).distance_to(BOG))
 	best = maxf(best, FROST_R - Vector2(x, z).distance_to(FROST))
 	best = maxf(best, TRENCH_R - Vector2(x, z).distance_to(TRENCH))
+	best = maxf(best, CORAL_R - Vector2(x, z).distance_to(CORAL))
+	best = maxf(best, EMBER_R - Vector2(x, z).distance_to(EMBER))
 	return best + _coast.get_noise_2d(x, z) * 14.0
 
 
@@ -113,6 +119,8 @@ static func height_at(x: float, z: float) -> float:
 	h = _flatten(h, p, BOG, 30.0, ISLAND_Y)
 	h = _flatten(h, p, FROST, 28.0, ISLAND_Y)
 	h = _flatten(h, p, TRENCH, 26.0, ISLAND_Y)
+	h = _flatten(h, p, CORAL, 28.0, ISLAND_Y)
+	h = _flatten(h, p, EMBER, 28.0, ISLAND_Y)
 	# lake basin
 	var dl := p.distance_to(LAKE_C)
 	if dl < LAKE_R + 12.0:
@@ -156,7 +164,7 @@ static func water_level_at(x: float, z: float) -> float:
 	return -INF
 
 
-## "" if not water, otherwise: shore | ocean | lake | river | swamp | arctic | deep
+## "" if not water, otherwise: shore | ocean | lake | river | swamp | arctic | deep | reef | ember
 const SHORE_DEPTH := 30.0
 const PIER_TIP := Vector2(-20.0, 152.0)
 const PIER_COVE_R := 24.0
@@ -178,6 +186,10 @@ static func water_type_at(x: float, z: float) -> String:
 		return "arctic"
 	if p.distance_to(TRENCH) < 130.0:
 		return "deep"
+	if p.distance_to(CORAL) < 100.0:
+		return "reef"
+	if p.distance_to(EMBER) < 100.0:
+		return "ember"
 	# Starter cove: everything a basic rod can reach from the beach, plus the water
 	# around the village pier tip. Only long casts out to deep water are "ocean".
 	if -h < SHORE_DEPTH or p.distance_to(PIER_TIP) < PIER_COVE_R:
@@ -277,6 +289,10 @@ const PATHS := [
 const POI_CLEARINGS := [Vector2(85, 54), Vector2(70, 98), Vector2(126, -78), Vector2(-84, -20), Vector2(-139, -17)]
 
 
+## Rune stones and the hermit's spot (see Mystery): trees and rocks keep away from them.
+const MYSTERY_CLEARINGS := [Vector2(70, -105), Vector2(-118, 71), Vector2(150, 35), Vector2(-108, 8)]
+
+
 ## Distance to the nearest dirt road (metres).
 static func path_dist(x: float, z: float) -> float:
 	var p := Vector2(x, z)
@@ -297,6 +313,10 @@ static func biome_color(x: float, z: float, h: float) -> Color:
 	var bog := p.distance_to(BOG) < BOG_R + 18.0 and h > -2.0
 	if h < -0.4:
 		return Color("c9b88c") if h > -3.0 else Color("6f7f8a")
+	if p.distance_to(EMBER) < EMBER_R + 16.0 and h > 0.9:
+		return Color("5c524d") if h > 1.6 else Color("4a403c")
+	if p.distance_to(CORAL) < CORAL_R + 16.0 and h > 0.9:
+		return Color("f2e6b4") if h > 1.6 else Color("e8d89a")
 	if snow:
 		return Color("eef6fb") if h > 1.2 else Color("c9d8e0")
 	if h < 1.0:

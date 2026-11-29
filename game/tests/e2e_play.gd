@@ -295,7 +295,7 @@ func _run() -> void:
 
 	print("== every island has every shop")
 	var need := ["shop_tackle", "shop_general", "guild", "hatchery", "kitchen", "factory", "rest", "market", "crate", "ferry"]
-	for isl in [["Stilt Village", Terrain.BOG], ["Frostfin Outpost", Terrain.FROST], ["Trench Platform", Terrain.TRENCH]]:
+	for isl in [["Stilt Village", Terrain.BOG], ["Coral Atoll Outpost", Terrain.CORAL], ["Frostfin Outpost", Terrain.FROST], ["Trench Platform", Terrain.TRENCH], ["Ember Isle Camp", Terrain.EMBER]]:
 		var ic: Vector2 = isl[1]
 		var have := {}
 		var doors: Array[Interactable] = []
@@ -377,6 +377,79 @@ func _run() -> void:
 	check(vis1 > 0 and vis1 < segs.size(), "level 1 shows only the first segment of each pier (%d of %d)" % [vis1, segs.size()])
 	Game.upgrades["pier"] = was
 	vb.apply_pier_upgrades()
+
+	print("== island mystery in the world")
+	Mystery.reset_waits()
+	var pois = session.world.pois
+	# the hermit
+	var hp: Vector2 = Mystery.HERMIT_POS
+	player.teleport(Vector3(hp.x + 1.0, Terrain.height_at(hp.x, hp.y) + 0.4, hp.y + 1.0), 0.0)
+	await frames(25)
+	var hn: Interactable = player.nearest
+	check(hn != null and hn.action == "hermit", "next to Hermit Orrin you can speak with him")
+	session.world.interact(hn)
+	await frames(6)
+	check(session.is_panel_open() and session.panels["mystery"].visible, "speaking opens the mystery panel")
+	check(session.panels["mystery"].content.get_child_count() >= 2, "the hermit offers to begin")
+	await shot("mystery_hermit")
+	session.panels["mystery"].close_panel()
+	await frames(4)
+	# each rune stone, answered through the same path the buttons use
+	for k in Mystery.KEYS:
+		var sp: Vector2 = Mystery.STONES[k]["pos"]
+		player.teleport(Vector3(sp.x, Terrain.height_at(sp.x, sp.y) + 0.4, sp.y + 2.4), 0.0)
+		await frames(25)
+		var sn: Interactable = player.nearest
+		check(sn != null and sn.action == "stone" and str(sn.data.get("id")) == k, "the %s stone can be examined" % k)
+		session.world.interact(sn)
+		await frames(6)
+		check(session.is_panel_open() and session.panels["mystery"].content.get_child_count() >= 6, "the %s stone shows its question and four answers" % k)
+		if k == "sun":
+			await shot("mystery_stone")
+		session.panels["mystery"].close_panel()
+		await frames(4)
+		Mystery.answer_stone(k, (Mystery.stone_answer_index(k) + 1) % 4)
+		check(not Mystery.has_key(k), "a wrong answer in the world gives no key")
+		Mystery.reset_waits()
+		Mystery.answer_stone(k, Mystery.stone_answer_index(k))
+		check(Mystery.has_key(k), "the right answer gives the %s key" % k)
+	await frames(4)
+	# keyholes are hidden until the hermit's verses are solved
+	check(not pois._holes["ruins"].visible, "keyholes are hidden before the verses are solved")
+	for k in Mystery.KEYS:
+		Mystery.answer_hermit(k, Mystery.hermit_answer_index(k))
+	await frames(4)
+	check(pois._holes["ruins"].visible and pois._holes["farm"].visible, "keyholes appear after the verses")
+	for h in ["lighthouse", "ruins", "camp"]:
+		var hpos: Vector2 = Mystery.HOLES[h]["pos"]
+		player.teleport(Vector3(hpos.x, Terrain.height_at(hpos.x, hpos.y) + 0.4, hpos.y + 1.2), 0.0)
+		await frames(25)
+		var kh: Interactable = player.nearest
+		check(kh != null and kh.action == "keyhole" and str(kh.data.get("id")) == h, "the %s keyhole can be used" % h)
+		session.world.interact(kh)
+		await frames(4)
+	check(Mystery.vault_open() and pois.chest_nodes["vault"].visible, "a vault rises after the third key")
+	await frames(10)
+	var vp: Vector2 = Mystery.VAULT_POS
+	player.teleport(Vector3(vp.x, Terrain.height_at(vp.x, vp.y) + 0.4, vp.y + 1.4), 0.0)
+	await frames(25)
+	await shot("mystery_vault")
+	var vn: Interactable = player.nearest
+	check(vn != null and vn.action == "vault", "next to the vault you can open it")
+	session.world.interact(vn)
+	await frames(5)
+	check(Game.rod == "relic_rod" and Game.owned_rods.has("relic_rod"), "opening the vault gives and equips the relic rod")
+	check(Mystery.done(), "mystery solved")
+	var gear_inv: PanelBase = session.panels["inventory"]
+	gear_inv.tab = 1
+	gear_inv.refresh()
+	await frames(3)
+	check(gear_inv.content.get_child_count() > 3, "Gear tab shows the relic rod")
+	# put the starter rod back for the rest of the test
+	Game.rod = "twig_rod"
+	Game.equipment_changed.emit()
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
 
 	print("== panels")
 	for name in ["inventory", "collection", "tackle", "general", "market", "hatchery", "kitchen", "factory", "guild", "ferry", "settings", "pause"]:

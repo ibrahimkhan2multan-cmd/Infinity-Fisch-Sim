@@ -1,6 +1,6 @@
 class_name FishDB
 extends RefCounted
-## All 50 fish species. Compact table -> FishSpecies objects.
+## All 64 fish species. Compact table -> FishSpecies objects.
 ## Columns: id, name, rarity, waters, price, min_kg, max_kg, difficulty,
 ##          active, weather, colour1, colour2, shape, description
 
@@ -55,6 +55,22 @@ const _ROWS: Array = [
 	["ice_anglerfish", "Ice Anglerfish", 3, ["arctic"], 1000, 2.0, 12.0, 0.70, "night", "any", "7ad0ff", "2a5a8c", 1, "Lures prey with a frozen glow."],
 	["crystal_icefish", "Crystal Icefish", 4, ["arctic"], 4800, 1.0, 5.0, 0.85, "any", "clear", "e6fbff", "9ad6f0", 0, "Nearly invisible, like living glass."],
 	["aurora_whalepup", "Aurora Whale Pup", 5, ["arctic"], 30000, 200.0, 500.0, 0.98, "night", "clear", "5affc8", "9a6aff", 4, "Rippling like the northern lights."],
+	# ---- Coral Atoll (reef) ----
+	["reef_clownfish", "Reef Clownfish", 0, ["reef"], 78, 0.05, 0.25, 0.12, "any", "any", "ff8a2a", "fff2e0", 1, "Hides in the anemones and bickers with everyone."],
+	["parrotfish", "Parrotfish", 0, ["reef"], 85, 0.5, 3.0, 0.22, "day", "any", "35d9a8", "ff6aa8", 0, "Crunches coral and paints the sand."],
+	["surgeonfish", "Surgeonfish", 1, ["reef"], 130, 0.3, 1.5, 0.38, "any", "any", "3a7ae8", "ffd23a", 3, "A flat blue scalpel with a yellow tail."],
+	["lionfish", "Lionfish", 2, ["reef"], 330, 0.3, 1.2, 0.55, "any", "any", "d9482a", "f2e6d0", 2, "Beautiful, spiny and best handled with care."],
+	["mandarinfish", "Mandarinfish", 3, ["reef"], 1300, 0.05, 0.2, 0.70, "night", "any", "2a9ad9", "ff7a2a", 1, "A tiny living jewel that glows at dusk."],
+	["napoleon_wrasse", "Napoleon Wrasse", 4, ["reef"], 5500, 30.0, 120.0, 0.85, "day", "clear", "2fb8a8", "7ae0d0", 4, "A gentle giant with a bumped brow."],
+	["prism_manta", "Prismatic Manta", 5, ["reef"], 34000, 200.0, 450.0, 0.98, "day", "clear", "7a9aff", "ff8ad9", 3, "Glides like a rainbow through the sunlit reef."],
+	# ---- Ember Isle (ember) ----
+	["cinder_goby", "Cinder Goby", 0, ["ember"], 180, 0.05, 0.3, 0.15, "any", "any", "5a4a46", "ff8a3a", 0, "A little coal-coloured fish with glowing fins."],
+	["ashfin_darter", "Ashfin Darter", 0, ["ember"], 190, 0.2, 1.0, 0.25, "any", "any", "8a8480", "d9482a", 0, "Darts through warm water faster than it should."],
+	["obsidian_pike", "Obsidian Pike", 1, ["ember"], 290, 1.0, 6.0, 0.40, "any", "any", "1f1a1f", "7a5a8a", 2, "Glossy and black as volcanic glass."],
+	["cinder_gar", "Cinder Gar", 2, ["ember"], 620, 3.0, 25.0, 0.55, "any", "rain", "8a3a2a", "f29a3a", 2, "Its scales glow like embers when it surfaces."],
+	["ember_ray", "Ember Ray", 3, ["ember"], 2400, 5.0, 30.0, 0.70, "night", "any", "c9482a", "ffcf5a", 3, "Skims the seabed leaving a trail of sparks."],
+	["phoenix_koi", "Phoenix Koi", 4, ["ember"], 9500, 2.0, 10.0, 0.85, "day", "clear", "ff5a1f", "ffe07a", 0, "Said to be reborn each sunrise from its own glow."],
+	["magma_wyrm", "Magma Wyrm Pup", 5, ["ember"], 75000, 150.0, 400.0, 0.99, "night", "storm", "ff3a1f", "ffd34a", 4, "A baby serpent of molten rock. Almost no one has seen one."],
 	# ---- Abyss Trench (deep) ----
 	["lanternfish", "Lanternfish", 0, ["deep"], 130, 0.05, 0.4, 0.30, "any", "any", "3a5a8c", "7ad9ff", 0, "Thousands of tiny lights."],
 	["viperfish", "Viperfish", 1, ["deep"], 220, 0.3, 2.0, 0.45, "any", "any", "3a4a5a", "7aa0b8", 2, "Fangs too big for its mouth."],

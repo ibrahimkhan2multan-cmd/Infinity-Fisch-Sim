@@ -404,7 +404,7 @@ func consume_bait() -> void:
 
 func buy_rod(id: String) -> bool:
 	var r: DataTypes.Rod = Data.rods.get(id)
-	if r == null or owned_rods.has(id):
+	if r == null or owned_rods.has(id) or r.secret:
 		return false
 	if level < r.level_req:
 		notify.emit("Requires level %d." % r.level_req, "bad")

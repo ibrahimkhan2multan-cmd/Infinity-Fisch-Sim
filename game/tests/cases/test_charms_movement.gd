@@ -192,7 +192,7 @@ func _swim_rules(t) -> void:
 	var ocean_n := 0
 	for x in range(-380, 381, 20):
 		for z in range(-380, 381, 20):
-			if Terrain.water_type_at(float(x), float(z)) in ["ocean", "deep", "arctic", "swamp"]:
+			if Terrain.water_type_at(float(x), float(z)) in ["ocean", "deep", "arctic", "swamp", "reef", "ember"]:
 				ocean_n += 1
 				if Terrain.swimmable(float(x), float(z)):
 					ocean_swim += 1
@@ -228,7 +228,7 @@ func _islands(t) -> void:
 	for pair in [["factory", Terrain.FACTORY], ["hamlet", Terrain.HAMLET]]:
 		t.check(is_reached.call(pair[1]), "%s is reachable on the main island" % pair[0])
 	t.check(is_reached.call(Terrain.LAKE_C), "lake centre is reachable (by swimming)")
-	for pair in [["bog island", Terrain.BOG], ["frost island", Terrain.FROST], ["trench platform", Terrain.TRENCH]]:
+	for pair in [["bog island", Terrain.BOG], ["frost island", Terrain.FROST], ["trench platform", Terrain.TRENCH], ["coral atoll", Terrain.CORAL], ["ember isle", Terrain.EMBER]]:
 		t.check(not is_reached.call(pair[1]), "%s stays unreachable without the ferry" % pair[0])
 	_done += 1
 
@@ -323,7 +323,7 @@ func _auto_rules(t) -> void:
 	t.check(FishLogic.auto_rarity_cap(0.0) == 1 and FishLogic.auto_rarity_cap(0.54) == 1, "cap is 1 for low luck")
 	t.check(FishLogic.auto_rarity_cap(0.6) == 2 and FishLogic.auto_rarity_cap(1.2) == 3, "cap grows with luck")
 	t.check(FishLogic.auto_rarity_cap(99.0) == 4, "cap never exceeds legendary")
-	for water in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep"]:
+	for water in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep", "reef", "ember"]:
 		var worst := 0
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5
@@ -408,6 +408,8 @@ func _pois(t) -> void:
 	for p in Terrain.POI_CLEARINGS:
 		t.check(reach.call(p), "landmark at %s is reachable on foot" % p)
 		t.check(Terrain.path_dist(p.x, p.y) < 40.0, "landmark at %s is near a road (%.0f m)" % [p, Terrain.path_dist(p.x, p.y)])
+	for mp: Vector2 in Mystery.world_points():
+		t.check(reach.call(mp), "mystery spot %s is reachable on foot from the village" % mp)
 	# roads
 	t.check(Terrain.path_dist(-20.0, 46.0) < 1.0, "a road leaves the village")
 	var road_c := Terrain.biome_color(-24.0, -20.0, 4.4)
@@ -444,7 +446,7 @@ func _pois(t) -> void:
 
 ## Every paid area's cheapest fish must pay at least 30 coins, and that floor rises area by area.
 func _area_floors(t) -> void:
-	var order: Array = ["mirror_lake", "open_sea", "mangrove", "frostfin", "abyss"]
+	var order: Array = ["mirror_lake", "open_sea", "mangrove", "coral_atoll", "frostfin", "abyss", "ember_isle"]
 	var prev := 29
 	for id in order:
 		var loc = Data.locations[id]

@@ -309,7 +309,7 @@ func _place_name(p: Vector3) -> String:
 	var spots := {
 		"Driftwood Village": Terrain.VILLAGE, "Cannery District": Terrain.FACTORY, "Lake Hamlet": Terrain.HAMLET,
 		"Mirror Lake": Terrain.LAKE_C, "Mangrove Bog": Terrain.BOG, "Frostfin Isle": Terrain.FROST,
-		"Abyss Trench Isle": Terrain.TRENCH,
+		"Abyss Trench Isle": Terrain.TRENCH, "Coral Atoll": Terrain.CORAL, "Ember Isle": Terrain.EMBER,
 	}
 	for k in spots:
 		var d := pos.distance_to(spots[k])

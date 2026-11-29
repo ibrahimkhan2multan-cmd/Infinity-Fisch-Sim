@@ -58,6 +58,12 @@ func build(parent: Node3D) -> void:
 	var deep := _plane(300.0, 0.05, _material(Color(0.05, 0.1, 0.28, 0.88), Color(0.02, 0.04, 0.16, 0.95), true, 2), Terrain.TRENCH)
 	deep.name = "AbyssWater"
 	parent.add_child(deep)
+	var reef := _plane(240.0, 0.05, _material(Color(0.25, 0.9, 0.82, 0.78), Color(0.06, 0.62, 0.7, 0.86), true, 2), Terrain.CORAL)
+	reef.name = "ReefWater"
+	parent.add_child(reef)
+	var ember := _plane(240.0, 0.05, _material(Color(0.42, 0.16, 0.12, 0.82), Color(0.2, 0.06, 0.07, 0.9), true, 2), Terrain.EMBER)
+	ember.name = "EmberWater"
+	parent.add_child(ember)
 	parent.add_child(_river())
 
 

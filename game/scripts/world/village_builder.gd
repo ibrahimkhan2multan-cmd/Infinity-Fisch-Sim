@@ -17,8 +17,10 @@ func build(p_world: Node3D) -> void:
 	_factory()
 	_hamlet()
 	_island(Terrain.BOG, "bog", "Stilt Village", "mangrove")
+	_island(Terrain.CORAL, "coral", "Coral Atoll Outpost", "coral_atoll")
 	_island(Terrain.FROST, "frost", "Frostfin Outpost", "frostfin")
 	_island(Terrain.TRENCH, "trench", "Trench Platform", "abyss")
+	_island(Terrain.EMBER, "ember", "Ember Isle Camp", "ember_isle")
 
 
 # ---- helpers -------------------------------------------------------------------
@@ -212,7 +214,7 @@ func _village() -> void:
 		tank_anchors.append(Vector3(-52 + i * 4.7, _gy(-52 + i * 4.7, 79) + 0.0, 79))
 
 	# market stalls with customer queue spots
-	for i in 3:
+	for i in Mystery.MARKET_STALLS:
 		var sx := -40.0 + i * 12.0
 		var stall_pos := Vector3(sx, _gy(sx, 62), 62)
 		var colors := [Color("d9534f"), Color("3a9a6a"), Color("e0a020")]
@@ -342,13 +344,13 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 	var end := _pier(start, yaw, 18.0, 1.3)
 	_pier_extensions(end, yaw, 1.3)
 	var side := Vector2(-home_dir.y, home_dir.x)
-	_npc("Skipper %s" % ["Kai", "Nora", "Tane"][["bog", "frost", "trench"].find(id)], "Ferry Captain",
+	_npc("Skipper %s" % {"bog": "Kai", "coral": "Mele", "frost": "Nora", "trench": "Tane", "ember": "Pele"}[id], "Ferry Captain",
 		end + Vector3(0, 0.15, 0) - Vector3(home_dir.x, 0, home_dir.y) * 1.2, yaw + PI, Color("2f6f8a"), Color("2f3a4a"), Color("f5f0e0"))
 	_interact_at(end + Vector3(0, 1.0, 0) - Vector3(home_dir.x, 0, home_dir.y) * 2.5, "Ferry", "ferry", 4.0)
 	var land_in := start - home_dir * 1.5
 	destinations[id] = {
 		"name": title, "pos": Vector3(land_in.x, maxf(_gy(land_in.x, land_in.y), 0.5) + 1.5, land_in.y),
-		"yaw": yaw + PI, "permit": permit, "fare": {"bog": 60, "frost": 150, "trench": 350}[id],
+		"yaw": yaw + PI, "permit": permit, "fare": {"bog": 60, "coral": 100, "frost": 150, "trench": 350, "ember": 600}[id],
 	}
 	var title_label := Props.label(title.to_upper(), 1.1, Color("ffd36a"), 14)
 	title_label.position = Vector3(center.x, ISLAND_SIGN_Y, center.y)
@@ -360,8 +362,19 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 		ib.box(Vector3(0, 0.9, 4.0), Vector3(1.6, 1.8, 1.4), Color("c9d8e0"))
 		var ig := _prop(ib.build(), Vector3(center.x + 4, 2.6, center.y - 6), _face(center + Vector2(4, -6), plaza), Vector3(6, 3, 6))
 		ig.name = "Igloo"
-	var market_names := {"bog": "Bog Fish Stand", "frost": "Frostfin Fish Stand", "trench": "Trench Fish Stand"}
-	var market_colors := {"bog": Color("55663a"), "frost": Color("3a6ea5"), "trench": Color("a8386a")}
+	if id == "coral":
+		for i in 5:
+			var pa := center + Vector2.from_angle(TAU * float(i) / 5.0 + 0.4) * 30.0
+			_palm(pa)
+	if id == "ember":
+		var vp := center - home_dir * 27.0
+		var vb := MeshBuilder.new()
+		vb.cylinder(Vector3(0, 0, 0), 12.0, 3.6, 20.0, 10, Color("3a3432"))
+		vb.cylinder(Vector3(0, 19.8, 0), 3.4, 3.1, 0.5, 10, Color("ff6a2a"))
+		var vol := _prop(vb.build(), Vector3(vp.x, _gy(vp.x, vp.y), vp.y), 0.0, Vector3(16, 20, 16))
+		vol.name = "Volcano"
+	var market_names := {"bog": "Bog Fish Stand", "coral": "Coral Fish Stand", "frost": "Frostfin Fish Stand", "trench": "Trench Fish Stand", "ember": "Ember Fish Stand"}
+	var market_colors := {"bog": Color("55663a"), "coral": Color("2fb8a8"), "frost": Color("3a6ea5"), "trench": Color("a8386a"), "ember": Color("c9482a")}
 	_market_stand(center + Vector2(2, 3), market_names[id], market_colors[id])
 	_island_services(center, home_dir, id, start, side)
 
@@ -371,6 +384,10 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 const _ISLAND_STYLE := {
 	"bog": {"wall": Color("8a6a3a"), "roof": Color("55663a"), "ring": 21.0,
 		"names": ["Moss", "Bramble", "Old Tarn", "Wren", "Fenn", "Sedge", "Cook Mud"]},
+	"coral": {"wall": Color("f0e2b4"), "roof": Color("2fb8a8"), "ring": 20.0,
+		"names": ["Mele", "Kalani", "Noa", "Leilani", "Koa", "Alana", "Cook Kai"]},
+	"ember": {"wall": Color("4a3a36"), "roof": Color("c9482a"), "ring": 20.0,
+		"names": ["Cinder", "Ash", "Vulcan", "Ember", "Slag", "Char", "Cook Magna"]},
 	"frost": {"wall": Color("9ab8d0"), "roof": Color("3a6ea5"), "ring": 20.0,
 		"names": ["Ivar", "Sigrid", "Bjorn", "Elsa", "Nils", "Freya", "Cook Olaf"]},
 	"trench": {"wall": Color("6d6a66"), "roof": Color("a8386a"), "ring": 18.0,
@@ -413,6 +430,14 @@ func _island_services(center: Vector2, home_dir: Vector2, id: String, pier_start
 
 
 const ISLAND_SIGN_Y := 12.0
+
+
+func _palm(p: Vector2) -> void:
+	var b := MeshBuilder.new()
+	b.cylinder(Vector3(0, 0, 0), 0.34, 0.22, 6.0, 6, Color("8a6a3a"))
+	b.sphere(Vector3(0, 6.4, 0), 2.3, Color("3a9a4a"), 8, 5, Vector3(1, 0.45, 1))
+	b.sphere(Vector3(0.9, 6.1, 0.4), 1.6, Color("2f8a40"), 8, 5, Vector3(1, 0.4, 1))
+	_prop(b.build(), Vector3(p.x, _gy(p.x, p.y), p.y), randf() * TAU, Vector3(0.8, 6.0, 0.8))
 
 
 func _market_stand(p: Vector2, prompt: String, color: Color) -> void:

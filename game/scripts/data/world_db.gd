@@ -8,8 +8,10 @@ static func build_locations() -> Dictionary:
 		["mirror_lake", "Mirror Lake & Silverrun River", ["lake", "river"], 3, 60, "Fresh water north of the village."],
 		["open_sea", "Open Sea", ["ocean"], 6, 250, "Deep blue water beyond the shallows."],
 		["mangrove", "Mangrove Bog", ["swamp"], 9, 500, "Murky island waters reachable by ferry."],
+		["coral_atoll", "Coral Atoll", ["reef"], 11, 900, "Sunlit tropical reef reachable by ferry."],
 		["frostfin", "Frostfin Isle", ["arctic"], 13, 1500, "Icy island waters reachable by ferry."],
 		["abyss", "Abyss Trench", ["deep"], 18, 4000, "The deepest water. Ferry to the trench platform."],
+		["ember_isle", "Ember Isle", ["ember"], 22, 9000, "Warm, glowing waters around a sleeping volcano."],
 	]
 	var out := {}
 	for r in rows:
@@ -66,4 +68,6 @@ static func location_for_water(water: String) -> String:
 		"swamp": return "mangrove"
 		"arctic": return "frostfin"
 		"deep": return "abyss"
+		"reef": return "coral_atoll"
+		"ember": return "ember_isle"
 	return "cove"

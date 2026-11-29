@@ -16,6 +16,7 @@ const WATER_NAMES := {
 	"shore": "Shallows", "ocean": "Open Sea", "lake": "Mirror Lake",
 	"river": "Silverrun River", "swamp": "Mangrove Bog",
 	"arctic": "Frostfin Waters", "deep": "Abyss Trench",
+	"reef": "Coral Atoll", "ember": "Ember Isle",
 }
 
 

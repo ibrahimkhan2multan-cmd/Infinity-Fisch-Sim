@@ -27,7 +27,7 @@ class FishSpecies extends RefCounted:
 
 	func is_salt() -> bool:
 		for w in waters:
-			if w in ["shore", "ocean", "deep", "swamp", "arctic"]:
+			if w in ["shore", "ocean", "deep", "swamp", "arctic", "reef", "ember"]:
 				return true
 		return false
 
@@ -45,6 +45,7 @@ class Rod extends RefCounted:
 	var size_bonus: float = 0.0  ## upper-weight bonus
 	var color: Color = Color("8b5a2b")
 	var desc: String = ""
+	var secret: bool = false     ## not sold in shops (earned another way)
 
 
 class Charm extends RefCounted:

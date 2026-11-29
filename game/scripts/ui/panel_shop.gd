@@ -33,6 +33,8 @@ func _populate(t: int) -> void:
 func _rods() -> void:
 	for id in Data.rods:
 		var r: DataTypes.Rod = Data.rods[id]
+		if r.secret:
+			continue
 		var owned: bool = Game.owned_rods.has(id)
 		var stats := "Luck %+d%% · Lure x%.2f · Control %d%% · Range %dm · Size %+d%%" % [
 			int(r.luck * 100.0), r.lure, int(r.control * 100.0), int(r.cast_range), int(r.size_bonus * 100.0)]

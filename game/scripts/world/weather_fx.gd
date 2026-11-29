@@ -30,7 +30,9 @@ func _ready() -> void:
 	_rain.mesh = bm
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_rain)
-	Clock.weather_changed.connect(func(_w): _refresh())
+	var on_weather := func(_w): if is_instance_valid(self): _refresh()
+	Clock.weather_changed.connect(on_weather)
+	tree_exiting.connect(func(): Clock.weather_changed.disconnect(on_weather))
 	Settings.changed.connect(_refresh)
 	_refresh()
 

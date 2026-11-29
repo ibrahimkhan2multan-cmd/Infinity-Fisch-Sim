@@ -92,7 +92,9 @@ func _build_ui() -> void:
 	touch.bag_pressed.connect(func(): open_panel("inventory"))
 	touch.dex_pressed.connect(func(): open_panel("collection"))
 	get_tree().root.go_back_requested.connect(_on_back)
-	Game.level_up.connect(func(_l): Settings.vibrate(150))
+	var on_level := func(_l): Settings.vibrate(150)
+	Game.level_up.connect(on_level)
+	tree_exiting.connect(func(): Game.level_up.disconnect(on_level))
 
 
 func _on_back() -> void:

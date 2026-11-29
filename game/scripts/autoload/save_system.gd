@@ -1,14 +1,18 @@
 extends Node
 ## Save / load (autoload "Save"). One JSON file in user://, written atomically
-## (temp file + rename) so a crash while saving cannot corrupt progress.
+## (temp file + rename) so a crash while saving cannot corrupt progress. The previous
+## save is kept as a single ".bak" file (older ones are overwritten, so the saves never
+## pile up) and is used automatically if the main file is ever unreadable.
+## The game autosaves every 10 seconds, including where you are standing.
 
 signal saved
 signal save_failed(reason: String)
 
 const PATH := "user://infinity_fishing_save.json"
 const TMP := "user://infinity_fishing_save.tmp"
+const BAK := "user://infinity_fishing_save.bak"
 const VERSION := 1
-const AUTOSAVE_SECONDS := 45.0
+const AUTOSAVE_SECONDS := 10.0
 
 var autosave_enabled := false
 var _accum := 0.0
@@ -34,7 +38,31 @@ func _notification(what: int) -> void:
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(PATH)
+	return FileAccess.file_exists(PATH) or FileAccess.file_exists(BAK)
+
+
+## Parses one save file; returns {} if it is missing, unreadable or corrupt.
+func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if parsed is Dictionary and (parsed as Dictionary).has("game"):
+		return parsed
+	return {}
+
+
+## The newest readable save: the main file, else the previous one.
+func _read_best() -> Dictionary:
+	var d := _read_json(PATH)
+	if d.is_empty():
+		d = _read_json(BAK)
+		if not d.is_empty():
+			push_warning("Main save unreadable; using the previous save.")
+	return d
 
 
 func save_game(silent := false) -> bool:
@@ -57,7 +85,10 @@ func save_game(silent := false) -> bool:
 		save_failed.emit("Could not access storage.")
 		return false
 	if FileAccess.file_exists(PATH):
-		dir.remove(PATH.get_file())
+		# the old save becomes the single backup (replacing the previous backup)
+		if FileAccess.file_exists(BAK):
+			dir.remove(BAK.get_file())
+		dir.rename(PATH.get_file(), BAK.get_file())
 	var err := dir.rename(TMP.get_file(), PATH.get_file())
 	if err != OK:
 		save_failed.emit("Could not finalise save (error %d)." % err)
@@ -70,41 +101,30 @@ func save_game(silent := false) -> bool:
 
 ## Returns true when a save was loaded into Game/Clock.
 func load_game() -> bool:
-	if not has_save():
+	var d := _read_best()
+	if d.is_empty():
+		if has_save():
+			push_warning("Save file is corrupt; ignoring it.")
 		return false
-	var f := FileAccess.open(PATH, FileAccess.READ)
-	if f == null:
-		return false
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
-	if not (parsed is Dictionary):
-		push_warning("Save file is corrupt; ignoring it.")
-		return false
-	var d: Dictionary = parsed
 	Game.from_dict(d.get("game", {}))
 	Clock.from_dict(d.get("clock", {}))
 	return true
 
 
 func delete_save() -> void:
-	if has_save():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	for path in [PATH, BAK, TMP]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func save_info() -> Dictionary:
-	if not has_save():
+	var parsed := _read_best()
+	if parsed.is_empty():
 		return {}
-	var f := FileAccess.open(PATH, FileAccess.READ)
-	if f == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
-	if not (parsed is Dictionary):
-		return {}
-	var g: Dictionary = (parsed as Dictionary).get("game", {})
+	var g: Dictionary = parsed.get("game", {})
 	return {
 		"level": int(g.get("level", 1)), "money": int(g.get("money", 0)),
-		"day": int((parsed as Dictionary).get("clock", {}).get("day", 1)),
-		"saved_at": float((parsed as Dictionary).get("saved_at", 0.0)),
+		"day": int(parsed.get("clock", {}).get("day", 1)),
+		"saved_at": float(parsed.get("saved_at", 0.0)),
 		"play_time": float(g.get("play_time", 0.0)),
 	}

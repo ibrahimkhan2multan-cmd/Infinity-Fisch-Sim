@@ -110,14 +110,14 @@ const PIER_EXT_LEN := 16.0
 func apply_pier_upgrades() -> void:
 	var lv := Game.upgrade_level("pier")
 	for i in pier_ext.size():
-		var built := i < lv
+		var built := int(pier_ext[i]["level"]) < lv
 		var e: Dictionary = pier_ext[i]
 		(e["root"] as Node3D).visible = built
 		(e["shape"] as CollisionShape3D).set_deferred("disabled", not built)
 		Terrain.set_walk_zone_active(int(e["zone"]), built)
 
 
-func _pier(start: Vector2, yaw: float, length: float, deck_y: float, width := 3.6, extension := false) -> Vector3:
+func _pier(start: Vector2, yaw: float, length: float, deck_y: float, width := 3.6, extension := false, ext_level := 0) -> Vector3:
 	var root := Node3D.new()
 	root.position = Vector3(start.x, deck_y, start.y)
 	root.rotation.y = yaw
@@ -144,10 +144,23 @@ func _pier(start: Vector2, yaw: float, length: float, deck_y: float, width := 3.
 	world.add_child(root)
 	var zone := Terrain.add_walk_zone(start, yaw, length, width, not extension)
 	if extension:
-		pier_ext.append({"root": root, "shape": cs, "zone": zone})
+		pier_ext.append({"root": root, "shape": cs, "zone": zone, "level": ext_level})
 	var dir := Vector2(sin(yaw), cos(yaw))
 	var end := start + dir * length
 	return Vector3(end.x, deck_y, end.y)
+
+
+## Hidden, non-solid extension segments past the end of a pier (bought with "Longer Pier").
+## Segments stop where the water ends, so a pier never runs onto land.
+func _pier_extensions(end: Vector3, yaw: float, deck_y: float, width := 3.6) -> void:
+	var dir := Vector2(sin(yaw), cos(yaw))
+	var from := Vector2(end.x, end.z)
+	for i in Data.upgrades["pier"].max_level:
+		var a: Vector2 = from + dir * (PIER_EXT_LEN * i)
+		var b: Vector2 = a + dir * PIER_EXT_LEN
+		if Terrain.water_level_at(b.x, b.y) == -INF:
+			break
+		_pier(a, yaw, PIER_EXT_LEN, deck_y, width, true, i)
 
 
 func _mesh_node(m: Mesh) -> MeshInstance3D:
@@ -242,7 +255,7 @@ func _village() -> void:
 	var end := _pier(start, 0.0, 40.0, 1.3)
 	# purchasable extensions further out to sea (hidden and non-solid until bought)
 	for i in Data.upgrades["pier"].max_level:
-		_pier(Vector2(start.x, start.y + 40.0 + i * PIER_EXT_LEN), 0.0, PIER_EXT_LEN, 1.3, 3.6, true)
+		_pier(Vector2(start.x, start.y + 40.0 + i * PIER_EXT_LEN), 0.0, PIER_EXT_LEN, 1.3, 3.6, true, i)
 	_interact_at(Vector3(-24, _gy(-24, 106) + 1.0, 106), "Dock Crate (assistant catches)", "crate", 3.4)
 	_prop(_crate_mesh(), Vector3(-24, _gy(-24, 106), 106), 0.3, Vector3(1.4, 1.2, 1.4))
 	var crate_label := Props.label("DOCK CRATE", 0.6, Color("ffffff"))
@@ -312,7 +325,8 @@ func _hamlet() -> void:
 	var coast := _coast(H, toward_lake)
 	var start := coast - toward_lake * 3.0
 	var yaw_p := atan2(toward_lake.x, toward_lake.y)
-	_pier(start, yaw_p, 16.0, Terrain.LAKE_LEVEL + 0.75)
+	var lake_end := _pier(start, yaw_p, 16.0, Terrain.LAKE_LEVEL + 0.75)
+	_pier_extensions(lake_end, yaw_p, Terrain.LAKE_LEVEL + 0.75)
 	var hint := Props.label("Mirror Lake - needs a permit", 0.55, Color("bfeaff"))
 	hint.position = Vector3(start.x, Terrain.LAKE_LEVEL + 3.5, start.y)
 	world.add_child(hint)
@@ -326,6 +340,7 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 	var start := coast - home_dir * 3.0
 	var yaw := atan2(home_dir.x, home_dir.y)
 	var end := _pier(start, yaw, 18.0, 1.3)
+	_pier_extensions(end, yaw, 1.3)
 	var side := Vector2(-home_dir.y, home_dir.x)
 	_npc("Skipper %s" % ["Kai", "Nora", "Tane"][["bog", "frost", "trench"].find(id)], "Ferry Captain",
 		end + Vector3(0, 0.15, 0) - Vector3(home_dir.x, 0, home_dir.y) * 1.2, yaw + PI, Color("2f6f8a"), Color("2f3a4a"), Color("f5f0e0"))

@@ -40,9 +40,13 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build()
-	Game.money_changed.connect(func(_a): _refresh_stats())
+	var on_money := func(_a): if is_instance_valid(self): _refresh_stats()
+	Game.money_changed.connect(on_money)
+	tree_exiting.connect(func(): Game.money_changed.disconnect(on_money))
 	Game.xp_changed.connect(_refresh_stats)
-	Game.level_up.connect(func(_l): _refresh_stats())
+	var on_lvl := func(_l): if is_instance_valid(self): _refresh_stats()
+	Game.level_up.connect(on_lvl)
+	tree_exiting.connect(func(): Game.level_up.disconnect(on_lvl))
 	Game.equipment_changed.connect(_refresh_stats)
 	Game.items_changed.connect(_refresh_stats)
 	Game.notify.connect(toast)

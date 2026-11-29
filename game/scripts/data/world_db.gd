@@ -39,7 +39,7 @@ static func build_upgrades() -> Dictionary:
 		["factory_speed", "Faster Machinery", "Factory lines run 12% faster per level.", 5, 1500, 1.8, 7],
 		["warehouse", "Warehouse", "Larger storage for products and assistant catches.", 8, 300, 1.5, 3],
 		["kitchen_speed", "Pro Kitchen", "Cooking is 10% faster per level.", 5, 450, 1.7, 4],
-		["pier", "Longer Pier", "Extends the village pier 16 m further out. Deeper water = rarer, better fish.", 4, 500, 1.8, 4],
+		["pier", "Longer Pier", "Extends every pier (village, lake and island docks) 16 m further out, up to 4 times. Deeper water = rarer, better fish.", 4, 500, 1.8, 4],
 		["assistants", "Hire Assistant Angler", "Assistants fish for you and fill the dock crate.", 5, 700, 1.9, 5],
 		["assistant_skill", "Assistant Training", "Assistants catch faster and better fish.", 5, 1200, 1.8, 7],
 	]

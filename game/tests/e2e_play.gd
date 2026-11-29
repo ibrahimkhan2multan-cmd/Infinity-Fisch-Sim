@@ -331,6 +331,53 @@ func _run() -> void:
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 
+	print("== Longer Pier extends every pier")
+	var vb = session.world.village
+	var segs: Array = vb.pier_ext
+	var piers_hit := {}
+	for e in segs:
+		var rt: Node3D = e["root"]
+		piers_hit[str((rt.position * Vector3(1, 0, 1)).snappedf(0.1))] = true
+	check(segs.size() > Data.upgrades["pier"].max_level, "lake and island docks have extension segments too (%d segments)" % segs.size())
+	var was: int = Game.upgrade_level("pier")
+	var before_walk := 0
+	for e in segs:
+		var rt2: Node3D = e["root"]
+		var mid := rt2.global_position + Vector3(0, 0, 0)
+		var f := Vector3(sin(rt2.rotation.y), 0, cos(rt2.rotation.y)) * 8.0
+		if Terrain.walkable(mid.x + f.x, mid.z + f.z) and Terrain.on_walk_zone(mid.x + f.x, mid.z + f.z):
+			before_walk += 1
+	Game.upgrades["pier"] = 0
+	vb.apply_pier_upgrades()
+	var visible_0 := 0
+	for e in segs:
+		if (e["root"] as Node3D).visible:
+			visible_0 += 1
+	check(visible_0 == 0, "at level 0 no extension is visible")
+	Game.upgrades["pier"] = 4
+	vb.apply_pier_upgrades()
+	var ok_walk := 0
+	var deeper := 0
+	for e in segs:
+		var rt3: Node3D = e["root"]
+		var f3 := Vector3(sin(rt3.rotation.y), 0, cos(rt3.rotation.y)) * 8.0
+		var cx: float = rt3.position.x + f3.x
+		var cz: float = rt3.position.z + f3.z
+		if rt3.visible and Terrain.on_walk_zone(cx, cz):
+			ok_walk += 1
+		if Terrain.depth_quality(cx + f3.x * 0.1, cz + f3.z * 0.1) >= 0.0:
+			deeper += 1
+	check(ok_walk == segs.size(), "at level 4 every extension is visible and walkable (%d/%d)" % [ok_walk, segs.size()])
+	Game.upgrades["pier"] = 1
+	vb.apply_pier_upgrades()
+	var vis1 := 0
+	for e in segs:
+		if (e["root"] as Node3D).visible:
+			vis1 += 1
+	check(vis1 > 0 and vis1 < segs.size(), "level 1 shows only the first segment of each pier (%d of %d)" % [vis1, segs.size()])
+	Game.upgrades["pier"] = was
+	vb.apply_pier_upgrades()
+
 	print("== panels")
 	for name in ["inventory", "collection", "tackle", "general", "market", "hatchery", "kitchen", "factory", "guild", "ferry", "settings", "pause"]:
 		session.open_panel(name)
@@ -417,6 +464,31 @@ func _run() -> void:
 	await frames(5)
 	check(not Game.in_game, "leaving the session stops the game loop")
 	check(_find(main, "MainMenu") != null, "main menu is back")
+
+	print("== rejoin where you left off (island pier)")
+	# go back to the island, stand on its pier, leave and Continue
+	await main._begin(false)
+	await frames(10)
+	var sess2: GameSession = main._session
+	check(sess2 != null and sess2.world.player != null, "Continue rebuilds the world")
+	var bog_c := Terrain.BOG
+	var d_after: float = Vector2(sess2.world.player.global_position.x, sess2.world.player.global_position.z).distance_to(bog_c)
+	check(d_after < 90.0, "after Continue you are still on the island you left (%.0f m from its centre)" % d_after)
+	var bd: Dictionary = sess2.world.destinations["bog"]
+	var bp: Vector3 = bd["pos"]
+	var hd := (Vector2(-20, 100) - bog_c).normalized()
+	var pier_pt := Vector2(bp.x, bp.z) + hd * 9.5
+	sess2.world.player.teleport(Vector3(pier_pt.x, 2.6, pier_pt.y), 0.0)
+	await frames(40)
+	check(Terrain.on_walk_zone(sess2.world.player.global_position.x, sess2.world.player.global_position.z), "standing on the island pier")
+	sess2._quit_to_menu()
+	await frames(5)
+	await main._begin(false)
+	await frames(10)
+	var p3: Vector3 = main._session.world.player.global_position
+	check(Vector2(p3.x, p3.z).distance_to(Vector2(pier_pt.x, pier_pt.y)) < 3.0, "rejoining puts you back on that island pier (%.1f, %.1f)" % [p3.x, p3.z])
+	main._session._quit_to_menu()
+	await frames(5)
 
 	print("")
 	print("E2E checks: %d  failures: %d" % [checks, failures.size()])

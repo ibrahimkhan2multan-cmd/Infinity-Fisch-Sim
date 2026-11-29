@@ -267,11 +267,37 @@ func _save_roundtrip(t) -> void:
 	t.check(is_equal_approx(float(Game.tanks[0]["feed"]), 55.0), "tank state restored")
 	t.check(Game.permits.has("mirror_lake"), "permits restored")
 	t.check(Clock.day == 4 and absf(Clock.hour - 15.5) < 0.01, "time of day restored")
-	# a corrupt file must not crash the loader
+	# a corrupt file with no backup must not crash the loader
+	if FileAccess.file_exists(Save.BAK):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.BAK))
 	var f := FileAccess.open(Save.PATH, FileAccess.WRITE)
 	f.store_string("{ not json")
 	f.close()
 	t.check(not Save.load_game(), "corrupt save is rejected without crashing")
 	Save.delete_save()
 	t.check(not Save.has_save(), "delete_save removes the file")
+	# autosave: every 10 s, and old saves never pile up (one file + one backup)
+	t.check(Save.AUTOSAVE_SECONDS <= 10.0, "autosave runs every 10 seconds or faster")
+	Game.reset_new_game()
+	Game.money = 111
+	Game.player_pos = [235.0, 3.3, 178.0]
+	for i in 6:
+		Game.money = 111 + i
+		Save.save_game(true)
+	var kept := 0
+	for fname in DirAccess.get_files_at("user://"):
+		if fname.begins_with("infinity_fishing_save"):
+			kept += 1
+	t.check(kept == 2, "only the latest save and one backup are kept after 6 saves (%d files)" % kept)
+	Game.money = 5
+	Game.player_pos = []
+	t.check(Save.load_game() and Game.money == 116, "the newest save is loaded")
+	t.check(Game.player_pos.size() == 3 and absf(float(Game.player_pos[0]) - 235.0) < 0.01, "where you stand is saved and restored")
+	# if the newest file is damaged, the previous save is used instead
+	var f2 := FileAccess.open(Save.PATH, FileAccess.WRITE)
+	f2.store_string("{ broken")
+	f2.close()
+	t.check(Save.load_game() and Game.money == 115, "a damaged main save falls back to the backup (money %d)" % Game.money)
+	Save.delete_save()
+	t.check(not Save.has_save() and not FileAccess.file_exists(Save.BAK), "delete_save removes the backup too")
 	_done += 1

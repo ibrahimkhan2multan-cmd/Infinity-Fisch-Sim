@@ -49,7 +49,9 @@ func build_async() -> void:
 	scatter = Scatter.new()
 	scatter.build(self)
 	scatter.apply_density(Settings.prop_density)
-	Settings.changed.connect(func(): scatter.apply_density(Settings.prop_density))
+	var on_settings := func(): if is_instance_valid(self): scatter.apply_density(Settings.prop_density)
+	Settings.changed.connect(on_settings)
+	tree_exiting.connect(func(): Settings.changed.disconnect(on_settings))
 	build_progress.emit(0.82, "Building villages...")
 	await get_tree().process_frame
 	village = VillageBuilder.new()
@@ -145,7 +147,10 @@ func _spawn_tanks() -> void:
 		tv.name = "Tank%d" % (i + 1)
 		add_child(tv)
 		tv.set_built(i < Game.tanks.size())
-		Game.facilities_changed.connect(func(): tv.set_built(i < Game.tanks.size()))
+		# disconnect when this world is freed (rejoining builds a new world)
+		var on_change := func(): if is_instance_valid(tv): tv.set_built(i < Game.tanks.size())
+		Game.facilities_changed.connect(on_change)
+		tv.tree_exiting.connect(func(): Game.facilities_changed.disconnect(on_change))
 
 
 ## Teleports to a ferry destination id.

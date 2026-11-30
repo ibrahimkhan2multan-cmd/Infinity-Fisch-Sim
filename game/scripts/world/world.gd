@@ -18,6 +18,7 @@ var pois: PoiBuilder
 var weather_fx: WeatherFX
 var customers: CustomerManager
 var destinations: Dictionary = {}
+var nav: NavLine
 var is_built := false
 
 
@@ -62,6 +63,7 @@ func build_async() -> void:
 	_spawn_smoke()
 	_spawn_tanks()
 	village.apply_pier_upgrades()
+	village.apply_boats()
 	Game.facilities_changed.connect(_sync_piers)
 	customers = CustomerManager.new()
 	customers.name = "Customers"
@@ -77,6 +79,10 @@ func build_async() -> void:
 	weather_fx.name = "WeatherFX"
 	add_child(weather_fx)
 	_spawn_player()
+	nav = NavLine.new()
+	nav.player = player
+	nav.village = village
+	add_child(nav)
 	sky.follow = player.camera
 	weather_fx.follow = player
 	if sky.water:
@@ -138,6 +144,7 @@ func _spawn_smoke() -> void:
 
 func _sync_piers() -> void:
 	village.apply_pier_upgrades()
+	village.apply_boats(player != null and player.boating)
 
 
 func _spawn_tanks() -> void:
@@ -158,5 +165,11 @@ func travel_to(dest_id: String) -> bool:
 	var d: Dictionary = destinations.get(dest_id, {})
 	if d.is_empty():
 		return false
-	player.teleport(d["pos"], float(d["yaw"]))
+	if player.boating:
+		player.stop_boating(d["pos"], float(d["yaw"]))
+		village.apply_boats()
+	else:
+		player.teleport(d["pos"], float(d["yaw"]))
+	if str(Game.flags.get("nav", "")) == dest_id:
+		Game.flags["nav"] = ""       # you are there
 	return true

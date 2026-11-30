@@ -576,6 +576,31 @@ func upgrade_cost(id: String) -> int:
 	return u.cost_at(upgrade_level(id))
 
 
+const BOAT_PRICE := 2000
+
+
+func owns_boat() -> bool:
+	return bool(flags.get("boat", false))
+
+
+## Buy the boat: every ferry trip becomes free (island permits are still required).
+func buy_boat() -> bool:
+	if owns_boat():
+		return false
+	if not spend(BOAT_PRICE):
+		return false
+	flags["boat"] = true
+	inventory_changed.emit()
+	facilities_changed.emit()
+	notify.emit("You bought a boat! Sailing is free now (island permits are still required).", "rare")
+	return true
+
+
+## Ferry fare after the boat discount.
+func ferry_fare(base: int) -> int:
+	return 0 if owns_boat() else base
+
+
 func buy_upgrade(id: String) -> bool:
 	var u: DataTypes.Upgrade = Data.upgrades.get(id)
 	if u == null:

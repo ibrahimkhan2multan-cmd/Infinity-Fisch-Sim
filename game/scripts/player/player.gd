@@ -13,6 +13,8 @@ const GROUND_ACCEL := 60.0
 const AIR_ACCEL := 22.0
 const COYOTE_TIME := 0.12
 const JUMP_BUFFER := 0.12
+const BOAT_SPEED := 16.0
+const BOAT_RUN_SPEED := 26.0
 const CAM_DISTANCES: Array[float] = [4.2, 6.5, 9.5]
 
 var model: CharacterModel
@@ -41,6 +43,10 @@ var _swim_cooldown := 0.0
 var _swim_splash := 0.0
 var _ripple: MeshInstance3D
 var _ripple_mat: ShaderMaterial
+var boating := false             ## sailing your boat (see start_boating)
+var _boat_vis: Node3D
+var _boat_yaw := 0.0
+var _boat_land_pos := Vector3.ZERO   ## where you stood before boarding (what gets saved)
 
 
 func _ready() -> void:
@@ -124,7 +130,7 @@ func _process(delta: float) -> void:
 	_rig.global_position = _rig.global_position.lerp(target, minf(1.0, delta * 14.0))
 	_rig.rotation.y = cam_yaw
 	_pitch.rotation.x = cam_pitch
-	var speed_norm := minf(1.0, Vector2(velocity.x, velocity.z).length() / 8.5)
+	var speed_norm := 0.0 if boating else minf(1.0, Vector2(velocity.x, velocity.z).length() / 8.5)
 	var fishing_pose := model.pose != "idle"
 	model.animate(delta, speed_norm, is_on_floor())
 	if fishing_pose:
@@ -133,6 +139,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if boating:
+		_update_boat(delta)
+		return
 	_move_input = Vector2.ZERO
 	if movement_enabled and not fishing.locks_movement():
 		_move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -276,4 +285,97 @@ func teleport(pos: Vector3, yaw: float) -> void:
 
 
 func get_save_position() -> Array:
-	return [global_position.x, global_position.y, global_position.z]
+	var p := _boat_land_pos if boating else global_position
+	return [p.x, p.y, p.z]
+
+# ---- sailing -------------------------------------------------------------------------------
+
+## Climb into your boat at a berth. The joystick steers (the boat turns towards where you point),
+## RUN goes faster, and "Dock the boat here" at any dock parks it again.
+func start_boating(pos: Vector3, yaw: float) -> void:
+	if boating:
+		return
+	fishing.set_auto(false)
+	_boat_land_pos = global_position
+	boating = true
+	swimming = false
+	model.swimming = false
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	_boat_yaw = yaw + PI      # mesh bow points along +Z; heading uses the camera convention
+	global_position = pos + Vector3(0, 0.2, 0)
+	velocity = Vector3.ZERO
+	cam_yaw = _boat_yaw
+	if _boat_vis == null:
+		_boat_vis = Node3D.new()
+		var bm := MeshInstance3D.new()
+		bm.mesh = Props.boat()
+		_boat_vis.add_child(bm)
+		_boat_vis.top_level = true
+		add_child(_boat_vis)
+	_boat_vis.visible = true
+	if _ripple != null:
+		_ripple.visible = false
+	Sfx.play("splash", 0.5, 0.8)
+
+
+## Leave the boat (docking, or ferry travel). pos is where you appear.
+func stop_boating(pos: Vector3, yaw: float) -> void:
+	if not boating:
+		return
+	boating = false
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	if _boat_vis != null:
+		_boat_vis.visible = false
+	teleport(pos, yaw)
+
+
+func _boat_water(p: Vector3) -> bool:
+	# open sea only: not the lake, rivers or land, and deep enough for the hull
+	var t := Terrain.water_type_at(p.x, p.z)
+	return t != "" and t != "lake" and t != "river" and Terrain.height_at(p.x, p.z) < -1.0
+
+
+func _update_boat(delta: float) -> void:
+	_move_input = Vector2.ZERO
+	if movement_enabled:
+		_move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var dir := Basis(Vector3.UP, cam_yaw) * Vector3(_move_input.x, 0.0, _move_input.y)
+	var running := run_toggle or Input.is_action_pressed("run")
+	if dir.length() > 0.1:
+		_boat_yaw = lerp_angle(_boat_yaw, atan2(-dir.x, -dir.z), minf(1.0, delta * 2.8))
+	var fwd := Vector3(-sin(_boat_yaw), 0.0, -cos(_boat_yaw))
+	var top := BOAT_RUN_SPEED if running else BOAT_SPEED
+	var target := fwd * top * minf(1.0, _move_input.length())
+	velocity.x = move_toward(velocity.x, target.x, 12.0 * delta)
+	velocity.z = move_toward(velocity.z, target.z, 12.0 * delta)
+	velocity.y = 0.0
+	# stop at the shore instead of grinding up the beach
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	if flat.length() > 0.1:
+		var look := global_position + flat.normalized() * 3.5 + flat * delta
+		if not _boat_water(look):
+			var nx := global_position + Vector3(signf(velocity.x), 0, 0) * 3.5
+			var nz := global_position + Vector3(0, 0, signf(velocity.z)) * 3.5
+			var okx := _boat_water(nx)
+			var okz := _boat_water(nz)
+			velocity.x = velocity.x if okx else move_toward(velocity.x, 0.0, 40.0 * delta)
+			velocity.z = velocity.z if okz else move_toward(velocity.z, 0.0, 40.0 * delta)
+			if not okx and not okz:
+				velocity.x = 0.0
+				velocity.z = 0.0
+	move_and_slide()
+	var level := Terrain.water_level_at(global_position.x, global_position.z)
+	if level == -INF:
+		level = 0.0
+	var bob := sin(Time.get_ticks_msec() * 0.0021) * 0.07
+	global_position.y = lerpf(global_position.y, level + 0.2 + bob, minf(1.0, delta * 8.0))
+	if _boat_vis != null:
+		_boat_vis.global_position = Vector3(global_position.x, level + 0.05 + bob, global_position.z)
+		_boat_vis.rotation.y = _boat_yaw + PI + sin(Time.get_ticks_msec() * 0.0017) * 0.03
+	_facing_yaw = _boat_yaw
+	if Vector2(velocity.x, velocity.z).length() > 3.0:
+		_swim_splash -= delta
+		if _swim_splash <= 0.0:
+			_swim_splash = 0.7
+			Sfx.play("splash", 0.18, randf_range(0.7, 0.9))
+	_update_nearest()

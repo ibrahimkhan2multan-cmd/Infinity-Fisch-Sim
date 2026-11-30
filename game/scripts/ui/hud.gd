@@ -13,6 +13,7 @@ var _xp: ProgressBar
 var _gear: Label
 var _clock: Label
 var _place: Label
+var nav: NavLine
 var _toasts: VBoxContainer
 var _power_box: VBoxContainer
 var _power: ProgressBar
@@ -276,6 +277,8 @@ func _process(delta: float) -> void:
 	_clock.text = "Day %d  ·  %s  ·  %s" % [Clock.day, Util.clock_text(Clock.hour), Clock.weather_name()]
 	if player:
 		_place.text = _place_name(player.global_position)
+		if nav != null and nav.status != "":
+			_place.text += "\nCourse: " + nav.status
 	if _popup_timer > 0.0:
 		_popup_timer -= delta
 		if _popup_timer <= 0.0:

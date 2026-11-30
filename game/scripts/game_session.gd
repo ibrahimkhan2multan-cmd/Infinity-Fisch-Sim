@@ -51,6 +51,7 @@ func _build_ui() -> void:
 	_ui_layer.add_child(touch)
 	touch.bind(world.player)
 	hud.bind(world.player, touch)
+	hud.nav = world.nav
 	_panel_layer = CanvasLayer.new()
 	_panel_layer.layer = 10
 	add_child(_panel_layer)
@@ -75,6 +76,7 @@ func _build_ui() -> void:
 	var ferry := PanelFerry.new()
 	ferry.destinations = world.destinations
 	ferry.travel_requested.connect(_travel)
+	ferry.navigate_requested.connect(_on_navigate)
 	panels["ferry"] = ferry
 	panels["settings"] = PanelSettings.new()
 	panels["mystery"] = PanelMystery.new()
@@ -172,6 +174,8 @@ func _on_interacted(action: String, data: Dictionary) -> void:
 		"factory": open_panel("factory")
 		"crate": open_panel("guild", 2)
 		"ferry": open_panel("ferry")
+		"board": _board(str(data.get("dock", "")))
+		"dock": _dock(str(data.get("dock", "")))
 		"stone": _open_mystery("stone", str(data.get("id", "")))
 		"hermit": _open_mystery("hermit")
 		"keyhole":
@@ -223,6 +227,44 @@ func _rest() -> void:
 	_busy = false
 
 
+func _on_navigate(dest_id: String) -> void:
+	var at := str(Game.flags.get("boat_at", "home"))
+	var bname := String(world.destinations.get(at, {}).get("name", at))
+	hud.toast("Course set. Board your boat at the %s dock and follow the golden line." % bname, "info")
+
+
+func _board(dock: String) -> void:
+	var bd: Dictionary = world.village.boat_berths.get(dock, {})
+	if bd.is_empty() or not Game.owns_boat() or _busy or world.player.fishing.state != FishingController.State.IDLE:
+		return
+	world.player.start_boating(bd["pos"], float(bd["yaw"]))
+	world.village.apply_boats(true)
+	hud.toast("All aboard! Joystick steers, RUN is full speed. Press USE at a dock to park.", "info")
+
+
+## Park the boat at a dock: needs that island's permit, then you step onto its pier.
+func _dock(dock: String) -> void:
+	var bd: Dictionary = world.village.boat_berths.get(dock, {})
+	var d: Dictionary = world.destinations.get(dock, {})
+	if bd.is_empty() or _busy or not world.player.boating:
+		return
+	var permit: String = d.get("permit", "")
+	if permit != "" and not Game.has_permit(permit):
+		var loc: DataTypes.Location = Data.locations.get(permit)
+		hud.toast("You need the %s permit to dock here (Fishing Guild)." % (loc.name if loc != null else permit), "bad")
+		Sfx.play("error")
+		return
+	Game.flags["boat_at"] = dock
+	if str(Game.flags.get("nav", "")) == dock:
+		Game.flags["nav"] = ""
+		hud.toast("You arrived at %s." % String(d.get("name", dock)), "good")
+	else:
+		hud.toast("Boat parked at %s." % String(d.get("name", dock)), "info")
+	world.player.stop_boating(bd["deck"], float(bd["yaw"]) + PI)
+	world.village.apply_boats(false)
+	Save.save_game(true)
+
+
 func _travel(dest_id: String) -> void:
 	if _busy:
 		return
@@ -230,7 +272,7 @@ func _travel(dest_id: String) -> void:
 	if d.is_empty():
 		return
 	var permit: String = d.get("permit", "")
-	var fare := int(d.get("fare", 0))
+	var fare := Game.ferry_fare(int(d.get("fare", 0)))
 	if permit != "" and not Game.has_permit(permit):
 		hud.toast("You need that island's fishing permit first (Fishing Guild).", "bad")
 		return

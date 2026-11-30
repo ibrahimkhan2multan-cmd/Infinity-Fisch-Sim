@@ -300,7 +300,7 @@ func _run() -> void:
 		var have := {}
 		var doors: Array[Interactable] = []
 		for ch in session.world.get_children():
-			if ch is Interactable and Vector2(ch.position.x, ch.position.z).distance_to(ic) < 85.0:
+			if ch is Interactable and ch.action != "board" and ch.action != "dock" and Vector2(ch.position.x, ch.position.z).distance_to(ic) < 85.0:
 				have[ch.action] = true
 				doors.append(ch)
 		var missing: Array = need.filter(func(a): return not have.has(a))
@@ -448,6 +448,104 @@ func _run() -> void:
 	# put the starter rod back for the rest of the test
 	Game.rod = "twig_rod"
 	Game.equipment_changed.emit()
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+
+	print("== boat: buy, board, sail, dock, course line")
+	Game.money = maxi(Game.money, 5000)
+	Game.flags.erase("boat")
+	Game.flags["boat_at"] = "home"
+	var money0: int = Game.money
+	var vb2 = session.world.village
+	check(not Game.owns_boat(), "no boat before buying")
+	check(Game.buy_boat() and Game.owns_boat() and money0 - Game.money == 2000, "the boat costs 2000")
+	vb2.apply_boats()
+	await frames(3)
+	check(vb2.boat_berths.size() == session.world.destinations.size(), "every dock has a berth (%d)" % vb2.boat_berths.size())
+	var home_b: Dictionary = vb2.boat_berths["home"]
+	check((home_b["node"] as Node3D).visible, "the moored boat appears once you own one")
+	player.teleport(home_b["deck"], 0.0)
+	await frames(30)
+	var bn: Interactable = player.nearest
+	check(bn != null and bn.action == "board", "next to the boat you can board it")
+	var shore_pos: Vector3 = player.global_position
+	session.world.interact(bn)
+	await frames(5)
+	check(player.boating and not (home_b["node"] as Node3D).visible, "boarding starts sailing and un-moors the boat")
+	var save_pos: Array = player.get_save_position()
+	check(Vector2(save_pos[0], save_pos[2]).distance_to(Vector2(home_b["pos"].x, home_b["pos"].z)) > 2.0, "while sailing, the saved position stays on land")
+	# sail forward
+	var p_start := player.global_position
+	Input.action_press("move_forward")
+	await frames(120)
+	Input.action_release("move_forward")
+	var sailed := Vector2(player.global_position.x - p_start.x, player.global_position.z - p_start.z).length()
+	check(sailed > 8.0, "the boat sails forward (%.1f m)" % sailed)
+	check(Terrain.height_at(player.global_position.x, player.global_position.z) < -1.0 and absf(player.global_position.y - 0.2) < 1.0, "the boat floats on the sea")
+	# casting is blocked while sailing
+	player.fishing.press_cast()
+	check(player.fishing.state == FishingController.State.IDLE, "you cannot cast while sailing")
+	# the shore stops the boat: steer straight at the Mangrove Bog island
+	var bog_dir := (Terrain.BOG - Vector2(-20, 100)).normalized()
+	var start2 := Terrain.BOG - bog_dir * 110.0
+	player.global_position = Vector3(start2.x, 0.2, start2.y)
+	player.velocity = Vector3.ZERO
+	player.cam_yaw = atan2(-bog_dir.x, -bog_dir.y)
+	player._boat_yaw = player.cam_yaw
+	Engine.time_scale = 2.0
+	Input.action_press("move_forward")
+	await frames(420)
+	Input.action_release("move_forward")
+	Engine.time_scale = 1.0
+	var boat_xz := Vector2(player.global_position.x, player.global_position.z)
+	check(boat_xz.distance_to(Terrain.BOG) > 25.0 and Terrain.height_at(boat_xz.x, boat_xz.y) < -0.3, "the boat stops at the shore (%.0f m from the island centre)" % boat_xz.distance_to(Terrain.BOG))
+	check(boat_xz.distance_to(Terrain.BOG) < 90.0, "and it did sail towards the island")
+	# course line
+	Game.flags["nav"] = "ember"
+	await frames(6)
+	check(session.world.nav.active and session.world.nav._mm.visible_instance_count > 0, "a golden line is drawn towards the chosen island")
+	check(session.world.nav.status.begins_with("Ember Isle Camp"), "the course text names the island (%s)" % session.world.nav.status)
+	# docking needs the island's permit
+	var emb: Dictionary = vb2.boat_berths["ember"]
+	player.global_position = emb["pos"] + Vector3(0, 0.2, 0)
+	player.velocity = Vector3.ZERO
+	await frames(25)
+	var dn: Interactable = player.nearest
+	check(dn != null and dn.action == "dock" and dn.prompt == "Dock the boat here", "near a dock you can park the boat")
+	Game.permits.erase("ember_isle")
+	session.world.interact(dn)
+	await frames(4)
+	check(player.boating, "without the Ember Isle permit you cannot dock")
+	Game.permits.append("ember_isle")
+	session.world.interact(dn)
+	await frames(10)
+	check(not player.boating and Game.flags.get("boat_at") == "ember", "with the permit the boat docks at Ember Isle")
+	check(player.global_position.distance_to(emb["deck"]) < 6.0, "you step onto the pier")
+	check(str(Game.flags.get("nav", "")) == "", "arriving clears the course line")
+	check((emb["node"] as Node3D).visible and not (home_b["node"] as Node3D).visible, "the boat is now parked at Ember Isle")
+	# the free ferry also works from the boat and ends sailing
+	player.start_boating(emb["pos"], emb["yaw"])
+	await frames(3)
+	session.world.travel_to("home")
+	await frames(5)
+	check(not player.boating, "an instant ferry trip ends sailing")
+	# ferry panel: navigate + instant buttons for boat owners
+	var fp: PanelFerry = session.panels["ferry"]
+	fp.open_panel(0)
+	await frames(5)
+	var texts: Array = []
+	var stack: Array = [fp.content]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		if nd is Button:
+			texts.append((nd as Button).text)
+		stack.append_array(nd.get_children())
+	check(texts.has("Navigate") and texts.has("Instant"), "the ferry panel offers Navigate and Instant for boat owners")
+	fp.close_panel()
+	await frames(3)
+	Game.flags["nav"] = ""
+	Game.flags["boat_at"] = "home"
+	vb2.apply_boats()
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 

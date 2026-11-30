@@ -267,6 +267,9 @@ func _set_state(s: State) -> void:
 # ---- Input API (called by the HUD / keyboard) ---------------------------------
 
 func press_cast() -> void:
+	if _player != null and _player.boating:
+		_say("Dock your boat to fish.", "bad")
+		return
 	if auto:
 		set_auto(false)
 		return

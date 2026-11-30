@@ -106,7 +106,73 @@ func _prop(mesh: Mesh, pos: Vector3, yaw := 0.0, collide_size := Vector3.ZERO) -
 
 ## Pier segments that appear when the player buys "Longer Pier".
 var pier_ext: Array[Dictionary] = []
+var boat_berths: Dictionary = {}           # dock id -> {"pos": Vector3 (water), "yaw": float, "deck": Vector3, "node": Node3D, "it": Interactable}
 const PIER_EXT_LEN := 16.0
+
+
+## Shows your boat at the dock where you parked it (never while you are sailing it) and
+## switches that dock's prompt between "Board your boat" and "Dock the boat here".
+func apply_boats(sailing := false) -> void:
+	var at := str(Game.flags.get("boat_at", "home"))
+	for id in boat_berths:
+		var bd: Dictionary = boat_berths[id]
+		var here: bool = Game.owns_boat() and not sailing and at == id
+		(bd["node"] as Node3D).visible = here
+		var it: Interactable = bd["it"]
+		if sailing:
+			it.prompt = "Dock the boat here"
+			it.action = "dock"
+			_berth_active(it, true)
+		else:
+			it.prompt = "Board your boat"
+			it.action = "board"
+			_berth_active(it, here)
+
+
+## Switch a berth's interaction on/off by disabling its collision shape (toggling monitorable
+## at runtime did not reliably register with the player sensor).
+func _berth_active(it: Interactable, on: bool) -> void:
+	(it.get_child(0) as CollisionShape3D).set_deferred("disabled", not on)
+
+
+## A berth beside a pier: your boat is moored here when parked, and sailing boats dock here.
+func _dock_boat(id: String, pier_start: Vector2, dir: Vector2, length: float) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	var spot := Vector2.ZERO
+	var found := false
+	for s in [1.0, -1.0]:
+		var p: Vector2 = pier_start + dir * (length * 0.55) + side * (3.4 * s)
+		var q: Vector2 = p + dir * 3.2
+		var r: Vector2 = p - dir * 3.2
+		if Terrain.water_level_at(p.x, p.y) > -INF and Terrain.water_level_at(q.x, q.y) > -INF and Terrain.water_level_at(r.x, r.y) > -INF \
+				and Terrain.height_at(p.x, p.y) < -1.0:
+			spot = p
+			found = true
+			break
+	if not found:
+		push_warning("No berth found for dock " + id)
+		return
+	var boat := Node3D.new()
+	boat.name = "Boat_" + id
+	var mi := MeshInstance3D.new()
+	mi.mesh = Props.boat()
+	mi.scale = Vector3.ONE * 0.9
+	boat.add_child(mi)
+	var y := Terrain.water_level_at(spot.x, spot.y)
+	boat.position = Vector3(spot.x, y + 0.1, spot.y)
+	var yaw := atan2(dir.x, dir.y)
+	boat.rotation.y = yaw
+	boat.visible = false
+	world.add_child(boat)
+	var it := Interactable.new().setup("Board your boat", "board", 6.5, {"dock": id})
+	it.position = Vector3(spot.x, y + 1.0, spot.y)
+	_berth_active(it, false)
+	world.add_child(it)
+	var deck := pier_start + dir * (length * 0.55)
+	boat_berths[id] = {"pos": Vector3(spot.x, y, spot.y), "yaw": yaw, "deck": Vector3(deck.x, 2.5, deck.y), "node": boat, "it": it}
+	var tw := boat.create_tween().set_loops()
+	tw.tween_property(mi, "position:y", 0.12, 1.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(mi, "position:y", -0.06, 1.6).set_trans(Tween.TRANS_SINE)
 
 
 func apply_pier_upgrades() -> void:
@@ -255,6 +321,7 @@ func _village() -> void:
 	# pier, dock crate, ferry
 	var start := Vector2(-20, 112)
 	var end := _pier(start, 0.0, 40.0, 1.3)
+	_dock_boat("home", start, Vector2(0, 1), 40.0)
 	# purchasable extensions further out to sea (hidden and non-solid until bought)
 	for i in Data.upgrades["pier"].max_level:
 		_pier(Vector2(start.x, start.y + 40.0 + i * PIER_EXT_LEN), 0.0, PIER_EXT_LEN, 1.3, 3.6, true, i)
@@ -342,6 +409,7 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 	var start := coast - home_dir * 3.0
 	var yaw := atan2(home_dir.x, home_dir.y)
 	var end := _pier(start, yaw, 18.0, 1.3)
+	_dock_boat(id, start, home_dir, 18.0)
 	_pier_extensions(end, yaw, 1.3)
 	var side := Vector2(-home_dir.y, home_dir.x)
 	_npc("Skipper %s" % {"bog": "Kai", "coral": "Mele", "frost": "Nora", "trench": "Tane", "ember": "Pele"}[id], "Ferry Captain",

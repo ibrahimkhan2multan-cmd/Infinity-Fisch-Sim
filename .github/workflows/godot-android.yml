@@ -114,6 +114,28 @@ jobs:
           path: build/infinity-fishing-release.apk
           retention-days: 14
 
+      # EXPERIMENT (does not touch the artifacts above): re-zip the release APK with
+      # maximum compression, zipalign it and sign it with the same fixed key. Phone
+      # "APK signer" apps do this and can cut the size a lot. The step prints a size
+      # breakdown; if it fails it only skips this extra artifact.
+      - name: Shrink release APK (re-compress, zipalign, re-sign)
+        continue-on-error: true
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
+        run: |
+          python3 tools/ci/shrink_apk.py build/infinity-fishing-release.apk build/infinity-fishing-release-small.apk
+          ls -l build/
+
+      - name: Upload shrunk release APK artifact
+        if: ${{ hashFiles('build/infinity-fishing-release-small.apk') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinity-fishing-release-apk-small
+          path: build/infinity-fishing-release-small.apk
+          retention-days: 14
+
       # ---- Release signing: only on version tags, reusing the SAME four secrets
       # ---- the original Kotlin workflow uses (see bash/utils-generate-keystore).
       - name: Prepare release keystore

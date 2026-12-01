@@ -136,6 +136,51 @@ jobs:
           path: build/infinity-fishing-release-small.apk
           retention-days: 14
 
+      # Single-architecture release APKs (about half the size of the combined one, so
+      # faster to download/install). arm32 is for old/weak 32-bit-only phones, arm64
+      # for any modern phone. Same fixed key and versionCode, so they update the
+      # same install. The combined APK above is unchanged.
+      - name: Export 32-bit (armeabi-v7a) release APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
+        run: |
+          P="$PROJECT_DIR/export_presets.cfg"
+          sed -i 's/^architectures\/armeabi-v7a=.*/architectures\/armeabi-v7a=true/;s/^architectures\/arm64-v8a=.*/architectures\/arm64-v8a=false/' "$P"
+          grep -n "^architectures/" "$P"
+          godot --headless --path "$PROJECT_DIR" --export-release "Android" ../build/infinity-fishing-release-32bit.apk
+          test -s build/infinity-fishing-release-32bit.apk
+
+      - name: Export 64-bit (arm64-v8a) release APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
+        run: |
+          P="$PROJECT_DIR/export_presets.cfg"
+          sed -i 's/^architectures\/armeabi-v7a=.*/architectures\/armeabi-v7a=false/;s/^architectures\/arm64-v8a=.*/architectures\/arm64-v8a=true/' "$P"
+          grep -n "^architectures/" "$P"
+          godot --headless --path "$PROJECT_DIR" --export-release "Android" ../build/infinity-fishing-release-64bit.apk
+          test -s build/infinity-fishing-release-64bit.apk
+          # put both architectures back so nothing later in this job is affected
+          sed -i 's/^architectures\/armeabi-v7a=.*/architectures\/armeabi-v7a=true/' "$P"
+          ls -l build/
+
+      - name: Upload 32-bit APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinity-fishing-release-32bit-apk
+          path: build/infinity-fishing-release-32bit.apk
+          retention-days: 14
+
+      - name: Upload 64-bit APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinity-fishing-release-64bit-apk
+          path: build/infinity-fishing-release-64bit.apk
+          retention-days: 14
+
       # ---- Release signing: only on version tags, reusing the SAME four secrets
       # ---- the original Kotlin workflow uses (see bash/utils-generate-keystore).
       - name: Prepare release keystore

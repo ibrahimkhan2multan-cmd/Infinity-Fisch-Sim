@@ -92,6 +92,28 @@ jobs:
           path: build/infinity-fishing-debug.apk
           retention-days: 14
 
+      # A RELEASE build for sharing (smaller and faster than the debug APK: no debug
+      # code or checks in the engine). It is signed with the same fixed key as the
+      # debug APK, so it needs no secrets, runs on every push, and installs over
+      # your existing install as an update (saves kept). Both phone architectures
+      # stay in because weak phones are often 32-bit.
+      - name: Export release APK for sharing
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
+        run: |
+          godot --headless --path "$PROJECT_DIR" --export-release "Android" ../build/infinity-fishing-release.apk
+          ls -lh build/
+          test -s build/infinity-fishing-release.apk
+
+      - name: Upload shareable release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinity-fishing-release-apk-shareable
+          path: build/infinity-fishing-release.apk
+          retention-days: 14
+
       # ---- Release signing: only on version tags, reusing the SAME four secrets
       # ---- the original Kotlin workflow uses (see bash/utils-generate-keystore).
       - name: Prepare release keystore

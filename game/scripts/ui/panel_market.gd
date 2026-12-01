@@ -68,7 +68,7 @@ func _sell() -> void:
 	content.add_child(bar)
 	bar.add_child(UI.button("Sell Commons", func(): _bulk(0), true, Vector2(180, 60)))
 	bar.add_child(UI.button("Up to Uncommon", func(): _bulk(1), true, Vector2(220, 60)))
-	bar.add_child(UI.button("Everything", func(): _bulk(5), true, Vector2(180, 60), UI.C_GOOD))
+	bar.add_child(UI.button("Everything", func(): _bulk(99), true, Vector2(180, 60), UI.C_GOOD))
 	if Game.fish.is_empty():
 		add_note("Your backpack has no fish.")
 		return

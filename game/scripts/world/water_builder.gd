@@ -64,6 +64,15 @@ func build(parent: Node3D) -> void:
 	var ember := _plane(240.0, 0.05, _material(Color(0.42, 0.16, 0.12, 0.82), Color(0.2, 0.06, 0.07, 0.9), true, 2), Terrain.EMBER)
 	ember.name = "EmberWater"
 	parent.add_child(ember)
+	var blossom := _plane(290.0, 0.05, _material(Color(0.62, 0.88, 0.9, 0.78), Color(0.5, 0.45, 0.78, 0.86), true, 2), Terrain.BLOSSOM)
+	blossom.name = "BlossomWater"
+	parent.add_child(blossom)
+	var crystal := _plane(290.0, 0.05, _material(Color(0.42, 0.7, 0.98, 0.78), Color(0.22, 0.16, 0.6, 0.9), true, 2), Terrain.CRYSTAL)
+	crystal.name = "CrystalWater"
+	parent.add_child(crystal)
+	var starfall := _plane(290.0, 0.05, _material(Color(0.2, 0.28, 0.6, 0.8), Color(0.04, 0.04, 0.3, 0.93), true, 2), Terrain.STARFALL)
+	starfall.name = "StarfallWater"
+	parent.add_child(starfall)
 	parent.add_child(_river())
 
 

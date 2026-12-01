@@ -1,6 +1,6 @@
 class_name FishDB
 extends RefCounted
-## All 64 fish species. Compact table -> FishSpecies objects.
+## All 99 fish species. Compact table -> FishSpecies objects.
 ## Columns: id, name, rarity, waters, price, min_kg, max_kg, difficulty,
 ##          active, weather, colour1, colour2, shape, description
 
@@ -78,10 +78,49 @@ const _ROWS: Array = [
 	["fangtooth", "Fangtooth", 3, ["deep"], 1600, 0.5, 5.0, 0.75, "any", "any", "2a3040", "9a8a6a", 1, "The most fearsome face in the trench."],
 	["giant_squid", "Giant Squid", 4, ["deep"], 7000, 50.0, 250.0, 0.90, "night", "any", "a8386a", "e8a0c0", 1, "Eyes the size of dinner plates."],
 	["abyssal_leviathan", "Abyssal Leviathan", 5, ["deep"], 60000, 400.0, 900.0, 0.99, "any", "storm", "1a1a3a", "ff4d6d", 4, "Mythic. Rumoured to guard the bottom of the world."],
+	# ---- Beyond Mythic in the older waters (6 Celestial, 7 Divine, 8 Cosmic) ----
+	["starlight_koi", "Starlight Koi", 6, ["lake"], 90000, 4.0, 14.0, 0.97, "night", "clear", "9ad0ff", "ffffff", 0, "Its scales hold a handful of real stars."],
+	["seraph_whale", "Seraph Whale Calf", 7, ["ocean"], 420000, 500.0, 900.0, 0.99, "day", "clear", "ffe9a8", "ffffff", 4, "Sings a hymn that calms the whole sea."],
+	["wisp_eel", "Will-o'-Wisp Eel", 6, ["swamp"], 110000, 20.0, 80.0, 0.97, "night", "fog", "9affc8", "3aff9a", 2, "A ghost-light that leads travellers deeper into the bog."],
+	["borealis_wyrm", "Borealis Wyrm", 7, ["arctic"], 450000, 100.0, 400.0, 0.99, "night", "clear", "8affef", "b48aff", 2, "Coils through the sky as often as the sea."],
+	["prism_oracle", "Prism Oracle", 7, ["reef"], 480000, 5.0, 40.0, 0.99, "day", "clear", "ffd0ff", "9affff", 1, "Every colour of the reef, answering at once."],
+	["solar_phoenix", "Solar Flare Phoenix", 8, ["ember"], 2200000, 80.0, 200.0, 0.995, "day", "clear", "ffcf3a", "ff3a1f", 0, "A small sun with fins. It warms the water for miles."],
+	["star_eater", "Star-Eater Angler", 8, ["deep"], 2500000, 500.0, 1500.0, 0.995, "night", "any", "0a0a1f", "ff4dff", 4, "Its lure is a dying star. Do not follow it."],
+	# ---- Blossom Isle (blossom) ----
+	["petal_minnow", "Petal Minnow", 0, ["blossom"], 320, 0.05, 0.3, 0.14, "any", "any", "ffc0d8", "ffffff", 0, "Tiny and pink as a falling petal."],
+	["sakura_carp", "Sakura Carp", 0, ["blossom"], 340, 0.5, 3.0, 0.22, "any", "any", "ff9ac0", "fff0f5", 1, "Blossoms drift onto its back and stay there."],
+	["lantern_fish", "Paper Lantern Fish", 1, ["blossom"], 520, 0.3, 2.0, 0.36, "night", "any", "ffb040", "ff6a3a", 1, "Glows like a festival lantern after dark."],
+	["kitsune_koi", "Kitsune Koi", 2, ["blossom"], 1100, 1.0, 6.0, 0.52, "any", "any", "ff8a3a", "fff2e0", 0, "A fox-tailed koi that seems to be laughing at you."],
+	["blossom_ray", "Blossom Ray", 3, ["blossom"], 4200, 3.0, 18.0, 0.68, "any", "any", "ffb6d8", "b86aa8", 3, "Its wings are patterned like cherry petals."],
+	["torii_dragonfish", "Torii Dragonfish", 4, ["blossom"], 16000, 5.0, 25.0, 0.84, "night", "clear", "e0392b", "ffd36a", 2, "Swims through the red gate at dusk."],
+	["sakura_serpent", "Sakura Serpent", 5, ["blossom"], 130000, 60.0, 250.0, 0.96, "night", "rain", "ffa8d0", "ffffff", 2, "A river dragon wrapped in drifting petals."],
+	["heavenly_koi", "Heavenly Blossom Koi", 6, ["blossom"], 600000, 10.0, 40.0, 0.98, "day", "clear", "fff0f8", "ffb3d9", 0, "Said to bloom once in a hundred springs."],
+	["kami_carp", "Kami Spirit Carp", 7, ["blossom"], 1800000, 20.0, 90.0, 0.995, "night", "clear", "c8f0ff", "ffd9ec", 1, "A guardian spirit wearing the shape of a carp."],
+	# ---- Crystal Isle (crystal) ----
+	["quartz_goby", "Quartz Goby", 0, ["crystal"], 430, 0.05, 0.4, 0.16, "any", "any", "e8e0f5", "b8a8d8", 0, "Clear as glass, hard to spot against the rocks."],
+	["glass_tetra", "Glass Tetra", 0, ["crystal"], 450, 0.1, 0.6, 0.2, "any", "any", "bfeaff", "7ac8e8", 0, "You can almost see the water through it."],
+	["amethyst_barb", "Amethyst Barb", 1, ["crystal"], 700, 0.4, 2.5, 0.38, "any", "any", "a86aff", "e0c8ff", 1, "A purple barb that flashes when it turns."],
+	["geode_catfish", "Geode Catfish", 2, ["crystal"], 1500, 2.0, 12.0, 0.54, "night", "any", "6a5a8a", "c8a8ff", 4, "Hard shell outside, sparkling inside."],
+	["opal_ray", "Opal Ray", 3, ["crystal"], 5600, 4.0, 22.0, 0.70, "any", "clear", "9affe8", "ff9ad8", 3, "Shifts from blue to pink with every wingbeat."],
+	["diamondback_pike", "Diamondback Pike", 4, ["crystal"], 21000, 6.0, 30.0, 0.86, "day", "clear", "e8f8ff", "7ac8ff", 2, "Its flanks throw rainbows across the cavern wall."],
+	["crystal_basilisk", "Crystal Basilisk Eel", 5, ["crystal"], 160000, 40.0, 180.0, 0.96, "night", "any", "7a3aff", "5affff", 2, "A glowing serpent grown from the isle's own crystals."],
+	["aurum_prism_trout", "Aurum Prism Trout", 6, ["crystal"], 800000, 8.0, 30.0, 0.98, "day", "clear", "ffe48a", "ffffff", 0, "Pure light caught in the shape of a trout."],
+	["chroma_wyrm", "Chroma Wyrm", 7, ["crystal"], 2400000, 100.0, 450.0, 0.995, "night", "clear", "ff5adc", "5affef", 2, "Every colour that ever existed, coiled together."],
+	# ---- Starfall Isle (starfall) ----
+	["stardust_sprat", "Stardust Sprat", 0, ["starfall"], 560, 0.05, 0.3, 0.16, "any", "any", "d8e0ff", "9aa8e8", 0, "Leaves a faint glitter wherever it swims."],
+	["comet_minnow", "Comet Minnow", 0, ["starfall"], 580, 0.1, 0.5, 0.22, "any", "any", "bfd8ff", "ffffff", 0, "Streaks through the shallows with a pale tail."],
+	["nebula_tetra", "Nebula Tetra", 1, ["starfall"], 900, 0.3, 2.0, 0.38, "night", "any", "8a6aff", "ff8ad8", 1, "Soft clouds of colour drift across its sides."],
+	["meteor_cod", "Meteor Cod", 2, ["starfall"], 1900, 3.0, 18.0, 0.55, "any", "storm", "7a6a8a", "ffb86a", 4, "Hits the line like a falling rock."],
+	["eclipse_angler", "Eclipse Angler", 3, ["starfall"], 7500, 4.0, 25.0, 0.72, "night", "any", "1a1a3a", "ffe08a", 1, "A dark disc ringed with a golden corona."],
+	["constellation_ray", "Constellation Ray", 4, ["starfall"], 28000, 8.0, 40.0, 0.88, "night", "clear", "2a3a8a", "ffffff", 3, "Spots on its back trace real constellations."],
+	["cometail_serpent", "Cometail Serpent", 5, ["starfall"], 200000, 80.0, 300.0, 0.97, "night", "any", "9ac8ff", "ffe8b0", 2, "Burns a bright trail through the deep."],
+	["astral_arowana", "Astral Arowana", 6, ["starfall"], 900000, 12.0, 50.0, 0.98, "any", "clear", "ffe9a0", "9affff", 0, "Scales like hammered gold, eyes like two small planets."],
+	["empyrean_whalefish", "Empyrean Whalefish", 7, ["starfall"], 2600000, 300.0, 900.0, 0.995, "night", "clear", "fff5c8", "8a9aff", 4, "A calm giant carrying a whole sky on its back."],
+	["genesis_leviathan", "Genesis Leviathan", 8, ["starfall"], 9000000, 800.0, 2500.0, 0.999, "night", "clear", "ffffff", "ff6aff", 4, "The first fish. The last fish. It has been waiting for you."],
 ]
 
-const _GROW_TIME: Array[float] = [120.0, 180.0, 300.0, 480.0, 720.0, 1200.0]
-const _FERTILITY: Array[float] = [0.90, 0.75, 0.55, 0.40, 0.25, 0.12]
+const _GROW_TIME: Array[float] = [120.0, 180.0, 300.0, 480.0, 720.0, 1200.0, 1800.0, 2400.0, 3600.0]
+const _FERTILITY: Array[float] = [0.90, 0.75, 0.55, 0.40, 0.25, 0.12, 0.08, 0.05, 0.03]
 
 
 static func build() -> Dictionary:

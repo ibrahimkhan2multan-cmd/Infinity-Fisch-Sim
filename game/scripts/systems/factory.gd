@@ -8,7 +8,7 @@ extends RefCounted
 
 const CONTRACT_SLOTS := 3
 ## Reference value of one raw fish per rarity, used to price contracts.
-const FISH_REF: Array[float] = [14.0, 50.0, 170.0, 650.0, 2800.0, 13000.0]
+const FISH_REF: Array[float] = [14.0, 50.0, 170.0, 650.0, 2800.0, 13000.0, 60000.0, 200000.0, 700000.0]
 const PRODUCT_REF := {"fillet": 28.0, "fishmeal": 10.0, "fish_oil": 18.0, "smoked": 60.0, "canned": 85.0}
 
 

@@ -47,7 +47,7 @@ static func tick() -> void:
 
 static func roll_assistant_catch(rng: RandomNumberGenerator = null) -> Dictionary:
 	var waters: Array = []
-	for w in ["shore", "lake", "river", "ocean", "swamp", "reef", "arctic", "deep", "ember"]:
+	for w in ["shore", "lake", "river", "ocean", "swamp", "reef", "arctic", "deep", "ember", "blossom", "crystal", "starfall"]:
 		if Game.has_water_access(w):
 			waters.append(w)
 	if waters.is_empty():

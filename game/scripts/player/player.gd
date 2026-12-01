@@ -296,6 +296,7 @@ func start_boating(pos: Vector3, yaw: float) -> void:
 	if boating:
 		return
 	fishing.set_auto(false)
+	fishing.cancel()
 	_boat_land_pos = global_position
 	boating = true
 	swimming = false
@@ -322,6 +323,8 @@ func start_boating(pos: Vector3, yaw: float) -> void:
 func stop_boating(pos: Vector3, yaw: float) -> void:
 	if not boating:
 		return
+	fishing.set_auto(false)
+	fishing.cancel()
 	boating = false
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	if _boat_vis != null:
@@ -337,8 +340,11 @@ func _boat_water(p: Vector3) -> bool:
 
 func _update_boat(delta: float) -> void:
 	_move_input = Vector2.ZERO
-	if movement_enabled:
+	# the boat holds still while a line is in the water (you can still look around and aim)
+	if movement_enabled and not fishing.locks_movement():
 		_move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if fishing.auto and (_move_input.length() > 0.3 or not movement_enabled):
+		fishing.set_auto(false)   # sailing off (or opening a menu) ends auto fishing
 	var dir := Basis(Vector3.UP, cam_yaw) * Vector3(_move_input.x, 0.0, _move_input.y)
 	var running := run_toggle or Input.is_action_pressed("run")
 	if dir.length() > 0.1:
@@ -372,7 +378,8 @@ func _update_boat(delta: float) -> void:
 	if _boat_vis != null:
 		_boat_vis.global_position = Vector3(global_position.x, level + 0.05 + bob, global_position.z)
 		_boat_vis.rotation.y = _boat_yaw + PI + sin(Time.get_ticks_msec() * 0.0017) * 0.03
-	_facing_yaw = _boat_yaw
+	if model.pose == "idle":
+		_facing_yaw = _boat_yaw     # while fishing you face where you aim instead
 	if Vector2(velocity.x, velocity.z).length() > 3.0:
 		_swim_splash -= delta
 		if _swim_splash <= 0.0:

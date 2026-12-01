@@ -11,7 +11,7 @@ extends RefCounted
 ##   Frostfin Isle   : island north-west        (ferry)
 ##   Trench Platform : small island far south-west (ferry)
 
-const WORLD_HALF := 400.0
+const WORLD_HALF := 560.0
 const SEA_LEVEL := 0.0
 
 const VILLAGE := Vector2(-20, 58)
@@ -38,6 +38,17 @@ const CORAL := Vector2(300, -195)
 const CORAL_R := 46.0
 const EMBER := Vector2(45, -335)
 const EMBER_R := 46.0
+## The three late-game islands (big, far out): Blossom Isle east, Crystal Isle west and
+## Starfall Isle far south. Each is much larger than the first five islands.
+const BLOSSOM := Vector2(440, 20)
+const BLOSSOM_R := 78.0
+const BLOSSOM_HILL := Vector2(484, 8)      ## the pagoda hill, on the side away from the pier
+const CRYSTAL := Vector2(-450, 30)
+const CRYSTAL_R := 78.0
+const STARFALL := Vector2(120, 440)
+const STARFALL_R := 80.0
+const STARFALL_DAIS_Y := 4.4
+const NEW_ISLAND_WATER_R := 130.0          ## radius of the fishing-water zone around the big islands
 const ISLAND_Y := 2.6
 
 const RIVER := [Vector2(62, -68), Vector2(85, -60), Vector2(105, -48), Vector2(126, -40),
@@ -78,6 +89,9 @@ static func signed_dist(x: float, z: float) -> float:
 	best = maxf(best, TRENCH_R - Vector2(x, z).distance_to(TRENCH))
 	best = maxf(best, CORAL_R - Vector2(x, z).distance_to(CORAL))
 	best = maxf(best, EMBER_R - Vector2(x, z).distance_to(EMBER))
+	best = maxf(best, BLOSSOM_R - Vector2(x, z).distance_to(BLOSSOM))
+	best = maxf(best, CRYSTAL_R - Vector2(x, z).distance_to(CRYSTAL))
+	best = maxf(best, STARFALL_R - Vector2(x, z).distance_to(STARFALL))
 	return best + _coast.get_noise_2d(x, z) * 14.0
 
 
@@ -105,6 +119,8 @@ static func river_level(t: float) -> float:
 
 static func height_at(x: float, z: float) -> float:
 	var sd := signed_dist(x, z)
+	if sd < -95.0:
+		return -70.0     # open deep sea: nothing (lake, river, plateaus) reaches this far out
 	var h: float
 	if sd > 0.0:
 		h = smoothstep(0.0, 14.0, sd) * 4.2
@@ -121,6 +137,13 @@ static func height_at(x: float, z: float) -> float:
 	h = _flatten(h, p, TRENCH, 26.0, ISLAND_Y)
 	h = _flatten(h, p, CORAL, 28.0, ISLAND_Y)
 	h = _flatten(h, p, EMBER, 28.0, ISLAND_Y)
+	h = _flatten(h, p, BLOSSOM, 44.0, ISLAND_Y)
+	h = _flatten(h, p, CRYSTAL, 44.0, ISLAND_Y)
+	h = _flatten(h, p, STARFALL, 44.0, ISLAND_Y)
+	h = _flatten(h, p, STARFALL, 22.0, STARFALL_DAIS_Y)     # raised marble dais for the temple
+	var dh := p.distance_to(BLOSSOM_HILL)
+	if dh < 40.0:
+		h += 7.0 * exp(-(dh * dh) / (2.0 * 11.0 * 11.0))   # the pagoda hill
 	# lake basin
 	var dl := p.distance_to(LAKE_C)
 	if dl < LAKE_R + 12.0:
@@ -164,7 +187,7 @@ static func water_level_at(x: float, z: float) -> float:
 	return -INF
 
 
-## "" if not water, otherwise: shore | ocean | lake | river | swamp | arctic | deep | reef | ember
+## "" if not water, otherwise: shore | ocean | lake | river | swamp | arctic | deep | reef | ember | blossom | crystal | starfall
 const SHORE_DEPTH := 30.0
 const PIER_TIP := Vector2(-20.0, 152.0)
 const PIER_COVE_R := 24.0
@@ -190,6 +213,12 @@ static func water_type_at(x: float, z: float) -> String:
 		return "reef"
 	if p.distance_to(EMBER) < 100.0:
 		return "ember"
+	if p.distance_to(BLOSSOM) < NEW_ISLAND_WATER_R:
+		return "blossom"
+	if p.distance_to(CRYSTAL) < NEW_ISLAND_WATER_R:
+		return "crystal"
+	if p.distance_to(STARFALL) < NEW_ISLAND_WATER_R:
+		return "starfall"
 	# Starter cove: everything a basic rod can reach from the beach, plus the water
 	# around the village pier tip. Only long casts out to deep water are "ocean".
 	if -h < SHORE_DEPTH or p.distance_to(PIER_TIP) < PIER_COVE_R:
@@ -313,6 +342,18 @@ static func biome_color(x: float, z: float, h: float) -> Color:
 	var bog := p.distance_to(BOG) < BOG_R + 18.0 and h > -2.0
 	if h < -0.4:
 		return Color("c9b88c") if h > -3.0 else Color("6f7f8a")
+	if p.distance_to(BLOSSOM) < BLOSSOM_R + 16.0 and h > 0.9:
+		# soft green meadow with drifting patches of pink petals
+		var petal := Util.hash01(int(floor(x / 6.0)) * 7919 + int(floor(z / 6.0)) * 104729) < 0.32
+		if h < 1.6:
+			return Color("e9d7c0")
+		return Color("e8b4cc") if petal else Color("a5d68c")
+	if p.distance_to(CRYSTAL) < CRYSTAL_R + 16.0 and h > 0.9:
+		var shade := Util.hash01(int(floor(x / 5.0)) * 6151 + int(floor(z / 5.0)) * 32749)
+		return Color("7466b4").lerp(Color("55498f"), shade * 0.8)
+	if p.distance_to(STARFALL) < STARFALL_R + 16.0 and h > 0.9:
+		var tile := (int(floor(x / 4.0)) + int(floor(z / 4.0))) % 2 == 0
+		return Color("a3abcf") if tile else Color("8e97c2")
 	if p.distance_to(EMBER) < EMBER_R + 16.0 and h > 0.9:
 		return Color("5c524d") if h > 1.6 else Color("4a403c")
 	if p.distance_to(CORAL) < CORAL_R + 16.0 and h > 0.9:

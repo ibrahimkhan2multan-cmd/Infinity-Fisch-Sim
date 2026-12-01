@@ -42,6 +42,11 @@ static func build_rods() -> Dictionary:
 	return out
 
 
+## No rod can cast further than this, whatever its stats: the cast must stay in the water you
+## are standing at, never reach the far-off water of another island.
+const MAX_CAST_RANGE := 48.0
+
+
 ## The secret reward of the island mystery: 200 % better (3x) than the best rod in the shops.
 ## Luck, lure and size are exactly 3x; control, resilience and range are capped by what the
 ## game can use (a reel bar bigger than the track or a 100 % loss shield makes no sense).
@@ -66,7 +71,7 @@ static func _relic_rod(shop: Dictionary) -> DataTypes.Rod:
 	rod.size_bonus = best_size * 3.0
 	rod.control = 0.95
 	rod.resilience = 1.0
-	rod.cast_range = minf(best_range * 3.0, 96.0)
+	rod.cast_range = minf(best_range * 3.0, MAX_CAST_RANGE)
 	rod.color = Color("7fffe0")
 	rod.desc = "An ancient rod from the island's secret vault. 3x the luck, lure and size of the best rod you can buy."
 	return rod

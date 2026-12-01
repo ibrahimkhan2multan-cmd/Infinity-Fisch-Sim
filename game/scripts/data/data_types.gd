@@ -27,7 +27,7 @@ class FishSpecies extends RefCounted:
 
 	func is_salt() -> bool:
 		for w in waters:
-			if w in ["shore", "ocean", "deep", "swamp", "arctic", "reef", "ember"]:
+			if w in ["shore", "ocean", "deep", "swamp", "arctic", "reef", "ember", "blossom", "crystal", "starfall"]:
 				return true
 		return false
 
@@ -55,7 +55,7 @@ class Charm extends RefCounted:
 	var level_req: int = 1
 	var luck: float = 0.0        ## adds to rarity bias (like rod/bait luck)
 	var calm: float = 0.0        ## fraction by which the fish moves slower in the reel bar
-	var rarity: int = 0          ## 0..5, colours the name
+	var rarity: int = 0          ## 0..4 (charms), colours the name
 	var color: Color = Color("ffd23f")
 	var desc: String = ""
 

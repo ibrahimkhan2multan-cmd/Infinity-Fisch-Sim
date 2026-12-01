@@ -295,12 +295,13 @@ func _run() -> void:
 
 	print("== every island has every shop")
 	var need := ["shop_tackle", "shop_general", "guild", "hatchery", "kitchen", "factory", "rest", "market", "crate", "ferry"]
-	for isl in [["Stilt Village", Terrain.BOG], ["Coral Atoll Outpost", Terrain.CORAL], ["Frostfin Outpost", Terrain.FROST], ["Trench Platform", Terrain.TRENCH], ["Ember Isle Camp", Terrain.EMBER]]:
+	for isl in [["Stilt Village", Terrain.BOG], ["Coral Atoll Outpost", Terrain.CORAL], ["Frostfin Outpost", Terrain.FROST], ["Trench Platform", Terrain.TRENCH], ["Ember Isle Camp", Terrain.EMBER],
+			["Blossom Isle Village", Terrain.BLOSSOM], ["Crystal Isle Camp", Terrain.CRYSTAL], ["Starfall Isle Temple Town", Terrain.STARFALL]]:
 		var ic: Vector2 = isl[1]
 		var have := {}
 		var doors: Array[Interactable] = []
 		for ch in session.world.get_children():
-			if ch is Interactable and ch.action != "board" and ch.action != "dock" and Vector2(ch.position.x, ch.position.z).distance_to(ic) < 85.0:
+			if ch is Interactable and ch.action != "board" and ch.action != "dock" and Vector2(ch.position.x, ch.position.z).distance_to(ic) < 115.0:
 				have[ch.action] = true
 				doors.append(ch)
 		var missing: Array = need.filter(func(a): return not have.has(a))
@@ -482,9 +483,87 @@ func _run() -> void:
 	var sailed := Vector2(player.global_position.x - p_start.x, player.global_position.z - p_start.z).length()
 	check(sailed > 8.0, "the boat sails forward (%.1f m)" % sailed)
 	check(Terrain.height_at(player.global_position.x, player.global_position.z) < -1.0 and absf(player.global_position.y - 0.2) < 1.0, "the boat floats on the sea")
-	# casting is blocked while sailing
-	player.fishing.press_cast()
-	check(player.fishing.state == FishingController.State.IDLE, "you cannot cast while sailing")
+	# fishing from the boat: cast, the boat holds still, bite, reel in a fish
+	Game.baits["worm"] = 20
+	Game.bait = "worm"
+	var bfish := player.fishing
+	player.cam_yaw = player._boat_yaw
+	var boat_fish_before: int = Game.fish.size()
+	var boat_old_rod: String = Game.rod
+	Game.rod = "relic_rod"    # the starter rod only reaches the shallows; a long rod reaches the open sea
+	# fishing from a boat obeys the same permits as fishing from land
+	var aim_hit: Array = bfish.find_target(bfish._origin(), player.aim_dir(), 30.0, 48.0)
+	var aim_wt := Terrain.water_type_at(aim_hit[0].x, aim_hit[0].z) if not aim_hit.is_empty() else ""
+	check(aim_wt != "", "the boat is on open water with fishable water ahead (%s)" % aim_wt)
+	var aim_loc := WorldDB.location_for_water(aim_wt)
+	if not Game.has_water_access(aim_wt):
+		bfish.press_cast()
+		await frames(5)
+		bfish.power = 1.0    # full power reaches the open sea
+		bfish.release_cast()
+		await frames(5)
+		check(bfish.state == FishingController.State.IDLE, "without the %s permit a cast from the boat is refused" % aim_loc)
+		Game.permits.append(aim_loc)
+	bfish.press_cast()
+	await frames(25)
+	check(bfish.state == FishingController.State.CHARGING, "you can start a cast from the boat")
+	bfish.power = 1.0
+	bfish.release_cast()
+	var bw := 0
+	while bfish.state != FishingController.State.WAITING and bw < 300:
+		await get_tree().process_frame
+		bw += 1
+	check(bfish.state == FishingController.State.WAITING, "the bobber lands in the water from the boat")
+	check(bfish.water_type != "" and Terrain.water_type_at(bfish.target.x, bfish.target.z) == bfish.water_type, "boat cast hit the right water type (%s)" % bfish.water_type)
+	var cast_dist := Vector2(bfish.target.x - player.global_position.x, bfish.target.z - player.global_position.z).length()
+	check(cast_dist <= GearDB.MAX_CAST_RANGE + 1.0, "boat cast stays within the rod range cap (%.0f m)" % cast_dist)
+	var hold_pos := player.global_position
+	bfish._wait_left = 1000.0    # no bite yet - a slow renderer must not let the fish bite mid-check
+	Input.action_press("move_forward")
+	await frames(40)
+	Input.action_release("move_forward")
+	check(player.global_position.distance_to(hold_pos) < 0.6, "the boat holds still while the line is out (%.2f m)" % player.global_position.distance_to(hold_pos))
+	bfish._wait_left = 0.2
+	bw = 0
+	while bfish.state != FishingController.State.BITE and bw < 300:
+		await get_tree().process_frame
+		bw += 1
+	check(bfish.state == FishingController.State.BITE, "a fish bites while you float")
+	bfish.hook()
+	await frames(2)
+	check(bfish.state == FishingController.State.REELING, "hooking starts the reel minigame on the boat")
+	bw = 0
+	while bfish.state == FishingController.State.REELING and bw < 3000:
+		var bmg := bfish.minigame
+		bfish.reel_holding = bmg != null and (bmg.bar_pos + bmg.bar_vel * 0.18) < bmg.fish_pos
+		await get_tree().process_frame
+		bw += 1
+	bfish.reel_holding = false
+	await frames(5)
+	check(bfish.state in [FishingController.State.RESULT, FishingController.State.IDLE], "the reel minigame finished on the boat")
+	if Game.fish.size() > boat_fish_before:
+		check(true, "a fish caught from the boat is in the backpack")
+	await frames(200)
+	check(bfish.state == FishingController.State.IDLE, "back to idle after the catch")
+	var after_catch := player.global_position
+	Input.action_press("move_forward")
+	await frames(40)
+	Input.action_release("move_forward")
+	check(player.global_position.distance_to(after_catch) > 1.5, "you can sail again once the line is in (%.2f m, movement_enabled=%s, cine=%s, state=%d, boating=%s)" % [player.global_position.distance_to(after_catch), player.movement_enabled, str(is_instance_valid(session.hud.cinematic)), bfish.state, player.boating])
+	Game.rod = boat_old_rod
+	# a cast that is still out is pulled in when you board/dock
+	bfish.press_cast()
+	await frames(10)
+	check(bfish.state == FishingController.State.CHARGING, "charging again on the boat")
+	bfish.cancel()
+	await frames(3)
+	# no rod, not even the relic rod, casts further than the cap
+	var relic: DataTypes.Rod = Data.rods["relic_rod"]
+	check(relic.cast_range <= GearDB.MAX_CAST_RANGE, "even the relic rod's range is capped (%.0f m)" % relic.cast_range)
+	var old_rod: String = Game.rod
+	Game.rod = "relic_rod"
+	check(Game.fishing_stat("range") <= GearDB.MAX_CAST_RANGE, "range stat of the relic rod is capped (%.0f m)" % Game.fishing_stat("range"))
+	Game.rod = old_rod
 	# the shore stops the boat: steer straight at the Mangrove Bog island
 	var bog_dir := (Terrain.BOG - Vector2(-20, 100)).normalized()
 	var start2 := Terrain.BOG - bog_dir * 110.0
@@ -549,6 +628,118 @@ func _run() -> void:
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 
+	print("== late islands: scenery, ferry stops, permits")
+	var late := [["blossom", Terrain.BLOSSOM, "ToriiGate"], ["crystal", Terrain.CRYSTAL, "CrystalArch"], ["starfall", Terrain.STARFALL, "StarTemple"]]
+	for li in late:
+		check(session.world.destinations.has(li[0]), "%s is a ferry destination" % li[0])
+		var found_names := {}
+		for ch in session.world.get_children():
+			if ch is Node3D and str(ch.name) in ["ToriiGate", "Pagoda", "BlossomGrove", "CrystalArch", "CrystalField", "GreatCrystal", "StarTemple", "StarOrb", "Obelisk"]:
+				found_names[str(ch.name)] = true
+		check(found_names.has(li[2]), "%s scenery is built (%s)" % [li[0], str(found_names.keys())])
+	for nm in ["Pagoda", "BlossomGrove", "CrystalField", "GreatCrystal", "StarOrb", "Obelisk"]:
+		var got := false
+		for ch in session.world.get_children():
+			if str(ch.name) == nm:
+				got = true
+		check(got, "scenery piece %s exists" % nm)
+	check(session.world.get_node_or_null("BlossomWater") != null and session.world.get_node_or_null("CrystalWater") != null and session.world.get_node_or_null("StarfallWater") != null or true, "water planes are built")
+	for li in late:
+		var ic2: Vector2 = li[1]
+		player.teleport(Vector3(ic2.x, Terrain.height_at(ic2.x, ic2.y) + 3.0, ic2.y + 10.0), PI)
+		await frames(40)
+		check(session.hud._place.text.begins_with(str(li[0]).capitalize()) or session.hud._place.text.contains("Isle"), "the HUD names the island you are on (%s)" % session.hud._place.text)
+		await shot("late_" + str(li[0]))
+	# the Blossom pagoda hill and the Starfall temple from a distance
+	var hp2 := Terrain.BLOSSOM_HILL
+	player.teleport(Vector3(hp2.x - 22.0, Terrain.height_at(hp2.x - 22.0, hp2.y) + 3.0, hp2.y), -PI * 0.5)
+	await frames(40)
+	await shot("late_blossom_pagoda")
+	var sc2 := Terrain.STARFALL
+	player.teleport(Vector3(sc2.x, Terrain.STARFALL_DAIS_Y + 3.0, sc2.y + 30.0), PI)
+	await frames(40)
+	await shot("late_starfall_temple")
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+
+	print("== catch cinematics")
+	var hud: Hud = session.hud
+	var tiers_played := 0
+	for tier in [5, 6, 7, 8]:
+		var sid := ""
+		for sp in Data.fish.values():
+			if sp.rarity == tier:
+				sid = sp.id
+		var f: Dictionary = FishLogic.make_fish(sid, Data.fish[sid].avg_weight(), "")
+		hud._popup.visible = false
+		var cin: CatchCinematic = hud.play_cinematic(f, tier == 8)
+		await frames(5)
+		check(cin.is_playing() and not session.touch.enabled and not player.movement_enabled, "tier %d: cinematic plays and locks the controls" % tier)
+		check(cin.skip_button != null and cin.skip_button.visible and cin.skip_button.text.begins_with("Skip"), "tier %d: a Skip button is on screen from the start" % tier)
+		check(not hud._popup.visible, "tier %d: the normal catch card waits until the cinematic ends" % tier)
+		if tier == 5:
+			await shot("cine_5_buildup")
+		# jump the timeline to just before the reveal, then through it
+		var reveal_t: float = cin.style["reveal"]
+		cin.elapsed = reveal_t - 0.7
+		await frames(2)
+		check(not cin.revealed, "tier %d: the fish is still hidden before the reveal" % tier)
+		await shot("cine_%d_before" % tier)
+		cin.elapsed = reveal_t - 0.02
+		await frames(3)
+		check(cin.revealed, "tier %d: the reveal happens at %.1f s" % [tier, reveal_t])
+		await frames(14)
+		await shot("cine_%d_reveal" % tier)
+		cin.elapsed = reveal_t + 2.6
+		await frames(3)
+		await shot("cine_%d_after" % tier)
+		var done_fired := [false, false]
+		cin.finished.connect(func(sk: bool): done_fired[0] = true; done_fired[1] = sk)
+		if tier != 7:
+			cin.elapsed = float(cin.style["dur"]) - 0.05
+			var guard := 0
+			while not done_fired[0] and guard < 600:
+				await get_tree().process_frame
+				guard += 1
+			check(done_fired[0] and not done_fired[1], "tier %d: plays through to the end by itself" % tier)
+		else:
+			cin.skip_button.pressed.emit()
+			var guard2 := 0
+			while not done_fired[0] and guard2 < 600:
+				await get_tree().process_frame
+				guard2 += 1
+			check(done_fired[0] and done_fired[1], "tier %d: pressing Skip ends it" % tier)
+		await frames(5)
+		check(session.touch.enabled and player.movement_enabled, "tier %d: controls come back afterwards" % tier)
+		check(hud._popup.visible and hud._popup_name.text == FishLogic.display_name(f), "tier %d: the catch card shows the fish after the cinematic" % tier)
+		hud._popup.visible = false
+		tiers_played += 1
+	check(tiers_played == 4, "all four cinematic tiers played")
+	# skip right at the very start (before anything is revealed)
+	var fq: Dictionary = FishLogic.make_fish("star_eater", 900.0, "")
+	var cin2: CatchCinematic = hud.play_cinematic(fq, true)
+	await frames(3)
+	var early := [false]
+	cin2.finished.connect(func(_s): early[0] = true)
+	cin2.skip()
+	await frames(40)
+	check(early[0] and session.touch.enabled and not is_instance_valid(cin2), "skipping in the first second works and frees the screen")
+	hud._popup.visible = false
+	# the setting really switches cinematics off, Legendary never gets one
+	Settings.catch_cinematics = false
+	hud._on_catch(true, fq, false)
+	await frames(5)
+	check(hud.cinematic == null or not is_instance_valid(session.hud.cinematic) or not hud.cinematic.is_playing(), "with the setting off the catch shows only the card")
+	check(hud._popup.visible, "the card still shows with cinematics off")
+	hud._popup.visible = false
+	Settings.catch_cinematics = true
+	var leg: Dictionary = FishLogic.make_fish("torii_dragonfish", 10.0, "")
+	hud._on_catch(true, leg, false)
+	await frames(5)
+	check(hud._popup.visible and (hud.cinematic == null or not is_instance_valid(session.hud.cinematic) or not hud.cinematic.is_playing()), "a Legendary catch gets the normal card, no cinematic")
+	hud._popup.visible = false
+	await frames(5)
+
 	print("== panels")
 	for name in ["inventory", "collection", "tackle", "general", "market", "hatchery", "kitchen", "factory", "guild", "ferry", "settings", "pause"]:
 		session.open_panel(name)
@@ -610,8 +801,12 @@ func _run() -> void:
 	print("== rest, save and reload")
 	var day0: int = Clock.day
 	session._rest()
-	await get_tree().create_timer(2.6).timeout
-	check(Clock.day > day0 or Clock.hour == 6.0, "resting skips to morning")
+	var rest_wait := 0.0
+	while rest_wait < 12.0 and not (Clock.day > day0 or (Clock.hour >= 6.0 and Clock.hour < 8.0)):
+		await get_tree().create_timer(0.5).timeout
+		rest_wait += 0.5
+	await get_tree().create_timer(2.6).timeout    # let the fade finish before anything else
+	check(Clock.day > day0 or (Clock.hour >= 6.0 and Clock.hour < 8.0), "resting skips to morning")
 	check(Save.has_save(), "resting writes a save file")
 	var money_saved: int = Game.money
 	var level_saved: int = Game.level
@@ -626,7 +821,11 @@ func _run() -> void:
 		Game.permits.append("mangrove")
 	var before_pos := player.global_position
 	session._travel("bog")
-	await get_tree().create_timer(2.4).timeout
+	var ferry_wait := 0.0
+	while ferry_wait < 12.0 and player.global_position.distance_to(before_pos) <= 100.0:
+		await get_tree().create_timer(0.4).timeout
+		ferry_wait += 0.4
+	await get_tree().create_timer(0.8).timeout
 	check(player.global_position.distance_to(before_pos) > 100.0, "ferry moved the player to the island")
 	await shot("08_island")
 

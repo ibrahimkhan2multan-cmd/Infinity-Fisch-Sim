@@ -12,6 +12,9 @@ static func build_locations() -> Dictionary:
 		["frostfin", "Frostfin Isle", ["arctic"], 13, 1500, "Icy island waters reachable by ferry."],
 		["abyss", "Abyss Trench", ["deep"], 18, 4000, "The deepest water. Ferry to the trench platform."],
 		["ember_isle", "Ember Isle", ["ember"], 22, 9000, "Warm, glowing waters around a sleeping volcano."],
+		["blossom_isle", "Blossom Isle", ["blossom"], 26, 10000, "A huge island of cherry blossom, red gates and a pagoda hill."],
+		["crystal_isle", "Crystal Isle", ["crystal"], 30, 11500, "Glowing crystal spires and jewel-bright water."],
+		["starfall_isle", "Starfall Isle", ["starfall"], 34, 13000, "A marble temple island where the stars fall into the sea."],
 	]
 	var out := {}
 	for r in rows:
@@ -70,4 +73,7 @@ static func location_for_water(water: String) -> String:
 		"deep": return "abyss"
 		"reef": return "coral_atoll"
 		"ember": return "ember_isle"
+		"blossom": return "blossom_isle"
+		"crystal": return "crystal_isle"
+		"starfall": return "starfall_isle"
 	return "cove"

@@ -112,6 +112,7 @@ func _controls() -> void:
 	_slider_row("Sound effects", Settings.sfx_volume, 0.0, 1.0, 0.05, "%.2f", func(v): Settings.sfx_volume = v, false)
 	add_header("Controls")
 	_toggle_row("Vibration", Settings.haptics, func(b): Settings.haptics = b)
+	_toggle_row("Catch cinematics (Mythic and above)", Settings.catch_cinematics, func(b): Settings.catch_cinematics = b)
 	_slider_row("Camera sensitivity", Settings.look_sensitivity, 0.4, 2.5, 0.05, "%.2f", func(v): Settings.look_sensitivity = v, false)
 	_slider_row("Joystick size", Settings.joystick_scale, 0.7, 1.5, 0.05, "%.2f", func(v): Settings.joystick_scale = v, false)
 	_toggle_row("Left-handed layout", Settings.left_handed, func(b): Settings.left_handed = b)

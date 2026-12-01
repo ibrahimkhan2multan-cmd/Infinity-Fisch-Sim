@@ -35,7 +35,7 @@ static func sell_fish(uid: int) -> int:
 	return pay
 
 
-static func sell_all(max_rarity: int = 5, skip_favorites := true) -> int:
+static func sell_all(max_rarity: int = 99, skip_favorites := true) -> int:
 	var total := 0
 	var to_sell: Array = []
 	for f in Game.fish:

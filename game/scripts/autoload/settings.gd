@@ -28,6 +28,7 @@ var water_quality: int = 1       # 0 simple, 1 animated
 var weather_fx: bool = true
 var fps_cap: int = 60
 var show_fps: bool = false
+var catch_cinematics: bool = true  # full-screen cinematic for catches past Legendary (always skippable)
 var adaptive_scale: bool = true   # lower the 3D resolution automatically when the game stutters
 # audio
 var master_volume: float = 0.8
@@ -42,7 +43,7 @@ var first_run: bool = true
 
 const _KEYS := ["preset", "render_scale", "msaa", "shadows", "view_distance", "prop_density",
 	"water_quality", "weather_fx", "fps_cap", "show_fps", "master_volume", "sfx_volume",
-	"haptics", "look_sensitivity", "joystick_scale", "left_handed", "camera_distance", "first_run", "adaptive_scale"]
+	"haptics", "look_sensitivity", "joystick_scale", "left_handed", "camera_distance", "first_run", "adaptive_scale", "catch_cinematics"]
 
 
 func _ready() -> void:

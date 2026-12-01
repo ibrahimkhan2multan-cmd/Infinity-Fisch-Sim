@@ -186,13 +186,13 @@ func _swim_rules(t) -> void:
 	var ri: Vector2 = Terrain.RIVER[3]
 	t.check(Terrain.passable(ri.x, ri.y), "river is passable")
 	t.check(Terrain.passable(Terrain.VILLAGE.x, Terrain.VILLAGE.y) and not Terrain.swimmable(Terrain.VILLAGE.x, Terrain.VILLAGE.y), "village is dry land, not 'swimmable'")
-	t.check(not Terrain.passable(399.0, 0.0) and not Terrain.swimmable(-399.0, 0.0), "world edge is blocked")
+	t.check(not Terrain.passable(Terrain.WORLD_HALF - 1.0, 0.0) and not Terrain.swimmable(-Terrain.WORLD_HALF + 1.0, 0.0), "world edge is blocked")
 	# the open ocean far from every shore is never swimmable
 	var ocean_swim := 0
 	var ocean_n := 0
-	for x in range(-380, 381, 20):
-		for z in range(-380, 381, 20):
-			if Terrain.water_type_at(float(x), float(z)) in ["ocean", "deep", "arctic", "swamp", "reef", "ember"]:
+	for x in range(-540, 541, 20):
+		for z in range(-540, 541, 20):
+			if Terrain.water_type_at(float(x), float(z)) in ["ocean", "deep", "arctic", "swamp", "reef", "ember", "blossom", "crystal", "starfall"]:
 				ocean_n += 1
 				if Terrain.swimmable(float(x), float(z)):
 					ocean_swim += 1
@@ -228,7 +228,7 @@ func _islands(t) -> void:
 	for pair in [["factory", Terrain.FACTORY], ["hamlet", Terrain.HAMLET]]:
 		t.check(is_reached.call(pair[1]), "%s is reachable on the main island" % pair[0])
 	t.check(is_reached.call(Terrain.LAKE_C), "lake centre is reachable (by swimming)")
-	for pair in [["bog island", Terrain.BOG], ["frost island", Terrain.FROST], ["trench platform", Terrain.TRENCH], ["coral atoll", Terrain.CORAL], ["ember isle", Terrain.EMBER]]:
+	for pair in [["bog island", Terrain.BOG], ["frost island", Terrain.FROST], ["trench platform", Terrain.TRENCH], ["coral atoll", Terrain.CORAL], ["ember isle", Terrain.EMBER], ["blossom isle", Terrain.BLOSSOM], ["crystal isle", Terrain.CRYSTAL], ["starfall isle", Terrain.STARFALL]]:
 		t.check(not is_reached.call(pair[1]), "%s stays unreachable without the ferry" % pair[0])
 	_done += 1
 
@@ -446,7 +446,7 @@ func _pois(t) -> void:
 
 ## Every paid area's cheapest fish must pay at least 30 coins, and that floor rises area by area.
 func _area_floors(t) -> void:
-	var order: Array = ["mirror_lake", "open_sea", "mangrove", "coral_atoll", "frostfin", "abyss", "ember_isle"]
+	var order: Array = ["mirror_lake", "open_sea", "mangrove", "coral_atoll", "frostfin", "abyss", "ember_isle", "blossom_isle", "crystal_isle", "starfall_isle"]
 	var prev := 29
 	for id in order:
 		var loc = Data.locations[id]

@@ -7,7 +7,8 @@ func run(t) -> void:
 	Terrain.init_noise()
 	_starter_water(t)
 	for pair in [["village", Terrain.VILLAGE], ["factory", Terrain.FACTORY], ["hamlet", Terrain.HAMLET],
-			["bog island", Terrain.BOG], ["frost island", Terrain.FROST], ["trench platform", Terrain.TRENCH], ["coral atoll", Terrain.CORAL], ["ember isle", Terrain.EMBER]]:
+			["bog island", Terrain.BOG], ["frost island", Terrain.FROST], ["trench platform", Terrain.TRENCH], ["coral atoll", Terrain.CORAL], ["ember isle", Terrain.EMBER],
+			["blossom isle", Terrain.BLOSSOM], ["crystal isle", Terrain.CRYSTAL], ["starfall isle", Terrain.STARFALL]]:
 		var p: Vector2 = pair[1]
 		var h := Terrain.height_at(p.x, p.y)
 		print("   %s: h=%.2f" % [pair[0], h])
@@ -30,12 +31,12 @@ func run(t) -> void:
 	# each special water type exists near its island
 	var found := {}
 	for ang in range(0, 360, 20):
-		for pair in [["swamp", Terrain.BOG, 80.0], ["arctic", Terrain.FROST, 75.0], ["deep", Terrain.TRENCH, 60.0], ["reef", Terrain.CORAL, 70.0], ["ember", Terrain.EMBER, 70.0]]:
+		for pair in [["swamp", Terrain.BOG, 80.0], ["arctic", Terrain.FROST, 75.0], ["deep", Terrain.TRENCH, 60.0], ["reef", Terrain.CORAL, 70.0], ["ember", Terrain.EMBER, 70.0], ["blossom", Terrain.BLOSSOM, 100.0], ["crystal", Terrain.CRYSTAL, 100.0], ["starfall", Terrain.STARFALL, 100.0]]:
 			var c: Vector2 = pair[1]
 			var q: Vector2 = c + Vector2.from_angle(deg_to_rad(ang)) * float(pair[2])
 			if Terrain.water_type_at(q.x, q.y) == pair[0]:
 				found[pair[0]] = true
-	for w in ["swamp", "arctic", "deep", "reef", "ember"]:
+	for w in ["swamp", "arctic", "deep", "reef", "ember", "blossom", "crystal", "starfall"]:
 		t.check(found.has(w), "%s water exists near its island" % w)
 	t.check(Terrain.height_at(-20.0, 8.0) > 2.0, "village north is land")
 	# deep water is not walkable; wading near shore is

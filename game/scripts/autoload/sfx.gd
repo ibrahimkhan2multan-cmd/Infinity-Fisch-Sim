@@ -38,6 +38,11 @@ func _ready() -> void:
 	_sounds["step"] = _synth(120, 80, 0.05, 0.12, 0.7, "noise")
 	_sounds["cook"] = _synth(300, 300, 0.4, 0.25, 0.8, "noise")
 	_sounds["ferry"] = _chord([196, 247, 294], 0.8, 0.4)
+	# catch cinematics (Mythic and above)
+	_sounds["cine_rise"] = _synth(110, 880, 2.6, 0.38, 0.25, "sine")
+	_sounds["cine_boom"] = _synth(90, 24, 1.5, 0.85, 0.85, "noise")
+	_sounds["cine_reveal"] = _chord([392, 494, 587, 784, 988, 1175], 1.9, 0.55)
+	_sounds["cine_cosmic"] = _chord([262, 330, 392, 523, 659, 784, 1046, 1568], 2.6, 0.5)
 
 
 func play(sound: String, volume_scale := 1.0, pitch := 1.0) -> void:

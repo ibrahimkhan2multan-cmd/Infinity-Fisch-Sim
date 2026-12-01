@@ -31,6 +31,7 @@ var _popup_timer := 0.0
 var _prompt: Label
 var _fps: Label
 var _flash: ColorRect
+var cinematic: CatchCinematic = null
 
 
 func _init() -> void:
@@ -253,15 +254,37 @@ func _on_catch(success: bool, f: Dictionary, is_new: bool) -> void:
 	if not success or f.is_empty():
 		return
 	var sp: DataTypes.FishSpecies = Data.fish[f["sp"]]
+	if sp.rarity >= Util.CINEMATIC_MIN_RARITY and Settings.catch_cinematics:
+		play_cinematic(f, is_new)
+	else:
+		_show_catch_card(f, is_new)
+
+
+## Plays the full-screen catch cinematic (Mythic and above); the normal catch card follows it.
+func play_cinematic(f: Dictionary, is_new: bool) -> CatchCinematic:
+	if cinematic != null and is_instance_valid(cinematic):
+		cinematic.queue_free()
+	var cin := CatchCinematic.make(f, is_new)
+	cin.lock_input(touch, player)
+	cin.finished.connect(func(_skipped: bool):
+		if is_instance_valid(self):
+			_show_catch_card(f, is_new))
+	add_child(cin)
+	cinematic = cin
+	return cin
+
+
+func _show_catch_card(f: Dictionary, is_new: bool) -> void:
+	var sp: DataTypes.FishSpecies = Data.fish[f["sp"]]
 	_popup_icon.show_fish(f)
 	_popup_name.text = FishLogic.display_name(f)
 	_popup_name.add_theme_color_override("font_color", Util.rarity_color(sp.rarity).lightened(0.25))
 	_popup_info.text = "%s · %s · worth %s" % [Util.rarity_name(sp.rarity), Util.weight_text(float(f["w"])), Util.money(FishLogic.fish_value(f))]
 	_popup_new.visible = is_new
 	var rc := Util.rarity_color(sp.rarity)
-	_popup.add_theme_stylebox_override("panel", UI.style(Color(0.06, 0.12, 0.18, 0.95), 20, 3 + sp.rarity, rc, 20))
+	_popup.add_theme_stylebox_override("panel", UI.style(Color(0.06, 0.12, 0.18, 0.95), 20, mini(3 + sp.rarity, 9), rc, 20))
 	_popup.visible = true
-	_popup_timer = 3.0 + 0.4 * sp.rarity
+	_popup_timer = 3.0 + 0.4 * mini(sp.rarity, 5)
 	# pop-in animation (overshoots a little, more for rarer fish)
 	_popup.pivot_offset = _popup.size * 0.5
 	_popup.scale = Vector2(0.4, 0.4)
@@ -313,12 +336,14 @@ func _place_name(p: Vector3) -> String:
 		"Driftwood Village": Terrain.VILLAGE, "Cannery District": Terrain.FACTORY, "Lake Hamlet": Terrain.HAMLET,
 		"Mirror Lake": Terrain.LAKE_C, "Mangrove Bog": Terrain.BOG, "Frostfin Isle": Terrain.FROST,
 		"Abyss Trench Isle": Terrain.TRENCH, "Coral Atoll": Terrain.CORAL, "Ember Isle": Terrain.EMBER,
+		"Blossom Isle": Terrain.BLOSSOM, "Crystal Isle": Terrain.CRYSTAL, "Starfall Isle": Terrain.STARFALL,
 	}
 	for k in spots:
 		var d := pos.distance_to(spots[k])
 		if d < bd:
 			bd = d
 			best = k
-	if bd > 120.0:
+	var big := best in ["Blossom Isle", "Crystal Isle", "Starfall Isle"]
+	if bd > (170.0 if big else 120.0):
 		best = "Open coast"
 	return best

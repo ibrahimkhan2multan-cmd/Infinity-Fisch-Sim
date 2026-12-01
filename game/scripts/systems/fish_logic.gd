@@ -55,15 +55,29 @@ static func pick_species(water: String, luck: float, hour: float, weather: Strin
 		return null
 	var weights: Array = []
 	var night := is_night(hour)
+	# Every tier gets the same chance in every water, however many species of that tier live
+	# there (a lake with three common fish does not make its Legendary any rarer than a
+	# reef's). The tier's weight is shared between its species.
+	var per_tier := {}
 	for sp: DataTypes.FishSpecies in pool:
-		var w: float = Util.RARITY_WEIGHTS[sp.rarity]
+		per_tier[sp.rarity] = int(per_tier.get(sp.rarity, 0)) + 1
+	for sp: DataTypes.FishSpecies in pool:
+		var w: float = Util.RARITY_WEIGHTS[sp.rarity] / float(per_tier[sp.rarity])
 		w *= 1.0 + luck * float(sp.rarity) * 0.6
 		w *= depth_weight(sp.rarity, depth_q)
+		# Time of day and weather boost a fish that likes them. For ordinary fish the swing is
+		# large; for Legendary and above it is kept moderate (x0.5 .. x2.2) so a rare fish is
+		# never shut out by the clock or the weather alone, and is not wildly commoner in
+		# one water than in another.
+		var gate := 1.0
 		match sp.active:
-			"night": w *= 2.2 if night else 0.12
-			"day": w *= 1.6 if not night else 0.15
+			"night": gate *= 2.2 if night else 0.12
+			"day": gate *= 1.6 if not night else 0.15
 		if sp.weather != "any" and sp.weather == weather:
-			w *= 2.5
+			gate *= 2.5
+		if sp.rarity >= 4:
+			gate = clampf(gate, 0.5, 2.2)
+		w *= gate
 		weights.append(w)
 	var idx := Util.weighted_index(weights, rng)
 	return pool[idx] if idx >= 0 else null

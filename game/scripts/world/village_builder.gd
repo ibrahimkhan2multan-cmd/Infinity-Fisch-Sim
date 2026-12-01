@@ -21,6 +21,9 @@ func build(p_world: Node3D) -> void:
 	_island(Terrain.FROST, "frost", "Frostfin Outpost", "frostfin")
 	_island(Terrain.TRENCH, "trench", "Trench Platform", "abyss")
 	_island(Terrain.EMBER, "ember", "Ember Isle Camp", "ember_isle")
+	_island(Terrain.BLOSSOM, "blossom", "Blossom Isle Village", "blossom_isle")
+	_island(Terrain.CRYSTAL, "crystal", "Crystal Isle Camp", "crystal_isle")
+	_island(Terrain.STARFALL, "starfall", "Starfall Isle Temple Town", "starfall_isle")
 
 
 # ---- helpers -------------------------------------------------------------------
@@ -412,13 +415,13 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 	_dock_boat(id, start, home_dir, 18.0)
 	_pier_extensions(end, yaw, 1.3)
 	var side := Vector2(-home_dir.y, home_dir.x)
-	_npc("Skipper %s" % {"bog": "Kai", "coral": "Mele", "frost": "Nora", "trench": "Tane", "ember": "Pele"}[id], "Ferry Captain",
+	_npc("Skipper %s" % {"bog": "Kai", "coral": "Mele", "frost": "Nora", "trench": "Tane", "ember": "Pele", "blossom": "Sora", "crystal": "Ilex", "starfall": "Lyra"}[id], "Ferry Captain",
 		end + Vector3(0, 0.15, 0) - Vector3(home_dir.x, 0, home_dir.y) * 1.2, yaw + PI, Color("2f6f8a"), Color("2f3a4a"), Color("f5f0e0"))
 	_interact_at(end + Vector3(0, 1.0, 0) - Vector3(home_dir.x, 0, home_dir.y) * 2.5, "Ferry", "ferry", 4.0)
 	var land_in := start - home_dir * 1.5
 	destinations[id] = {
 		"name": title, "pos": Vector3(land_in.x, maxf(_gy(land_in.x, land_in.y), 0.5) + 1.5, land_in.y),
-		"yaw": yaw + PI, "permit": permit, "fare": {"bog": 60, "coral": 100, "frost": 150, "trench": 350, "ember": 600}[id],
+		"yaw": yaw + PI, "permit": permit, "fare": {"bog": 60, "coral": 100, "frost": 150, "trench": 350, "ember": 600, "blossom": 900, "crystal": 1100, "starfall": 1400}[id],
 	}
 	var title_label := Props.label(title.to_upper(), 1.1, Color("ffd36a"), 14)
 	title_label.position = Vector3(center.x, ISLAND_SIGN_Y, center.y)
@@ -441,10 +444,13 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 		vb.cylinder(Vector3(0, 19.8, 0), 3.4, 3.1, 0.5, 10, Color("ff6a2a"))
 		var vol := _prop(vb.build(), Vector3(vp.x, _gy(vp.x, vp.y), vp.y), 0.0, Vector3(16, 20, 16))
 		vol.name = "Volcano"
-	var market_names := {"bog": "Bog Fish Stand", "coral": "Coral Fish Stand", "frost": "Frostfin Fish Stand", "trench": "Trench Fish Stand", "ember": "Ember Fish Stand"}
-	var market_colors := {"bog": Color("55663a"), "coral": Color("2fb8a8"), "frost": Color("3a6ea5"), "trench": Color("a8386a"), "ember": Color("c9482a")}
+	var market_names := {"bog": "Bog Fish Stand", "coral": "Coral Fish Stand", "frost": "Frostfin Fish Stand", "trench": "Trench Fish Stand", "ember": "Ember Fish Stand",
+		"blossom": "Blossom Fish Stand", "crystal": "Crystal Fish Stand", "starfall": "Starfall Fish Stand"}
+	var market_colors := {"bog": Color("55663a"), "coral": Color("2fb8a8"), "frost": Color("3a6ea5"), "trench": Color("a8386a"), "ember": Color("c9482a"),
+		"blossom": Color("f08ab4"), "crystal": Color("8a5aff"), "starfall": Color("e8c24a")}
 	_market_stand(center + Vector2(2, 3), market_names[id], market_colors[id])
 	_island_services(center, home_dir, id, start, side)
+	IslandDecor.build(self, id, center, home_dir, start)
 
 
 ## Every ferry island gets the same services as Driftwood Village (compact versions), so
@@ -460,6 +466,12 @@ const _ISLAND_STYLE := {
 		"names": ["Ivar", "Sigrid", "Bjorn", "Elsa", "Nils", "Freya", "Cook Olaf"]},
 	"trench": {"wall": Color("6d6a66"), "roof": Color("a8386a"), "ring": 18.0,
 		"names": ["Dex", "Kora", "Rook", "Vela", "Juno", "Brix", "Cook Zed"]},
+	"blossom": {"wall": Color("f6ece4"), "roof": Color("d8648e"), "ring": 29.0,
+		"names": ["Haru", "Sakura", "Ren", "Yuki", "Aoi", "Hana", "Cook Mochi"]},
+	"crystal": {"wall": Color("6f6494"), "roof": Color("5a3ac8"), "ring": 29.0,
+		"names": ["Quill", "Opal", "Garnet", "Beryl", "Onyx", "Jade", "Cook Zircon"]},
+	"starfall": {"wall": Color("eef1fb"), "roof": Color("c8a23a"), "ring": 36.0,
+		"names": ["Astra", "Orion", "Vega", "Nova", "Lumen", "Cass", "Cook Sol"]},
 }
 const _ISLAND_SERVICES := [
 	# label, prompt, action, w, d, h, accent colour, npc title

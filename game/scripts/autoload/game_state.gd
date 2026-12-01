@@ -379,7 +379,7 @@ func fishing_stat(stat: String, include_bait := true) -> float:
 		"resilience":
 			v = r.resilience + buff_amount("resilience")
 		"range":
-			v = r.cast_range
+			v = minf(r.cast_range, GearDB.MAX_CAST_RANGE)
 		"size":
 			v = r.size_bonus
 		"calm":

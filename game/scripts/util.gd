@@ -2,21 +2,25 @@ class_name Util
 extends RefCounted
 ## Small shared helpers (formatting, colours, deterministic noise).
 
-const RARITY_NAMES: Array[String] = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"]
+const RARITY_NAMES: Array[String] = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Celestial", "Divine", "Cosmic"]
 const RARITY_COLORS: Array[Color] = [
 	Color("b8c4cc"), Color("5fd16a"), Color("4aa8ff"),
 	Color("b569ff"), Color("ffb02e"), Color("ff4d6d"),
+	Color("4ad8ff"), Color("ffe27a"), Color("e070ff"),
 ]
 ## Base selection weights per rarity for the fish roll.
-const RARITY_WEIGHTS: Array[float] = [60.0, 25.0, 10.0, 4.0, 0.9, 0.1]
+const RARITY_WEIGHTS: Array[float] = [60.0, 25.0, 10.0, 4.5, 0.7, 0.14, 0.028, 0.008, 0.0025]
 ## XP awarded for catching a fish of each rarity.
-const RARITY_XP: Array[int] = [5, 12, 30, 80, 200, 600]
+## First rarity that gets a full-screen catch cinematic (Mythic and everything above it).
+const CINEMATIC_MIN_RARITY := 5
+const RARITY_XP: Array[int] = [5, 12, 30, 80, 200, 600, 1500, 3500, 9000]
 
 const WATER_NAMES := {
 	"shore": "Shallows", "ocean": "Open Sea", "lake": "Mirror Lake",
 	"river": "Silverrun River", "swamp": "Mangrove Bog",
 	"arctic": "Frostfin Waters", "deep": "Abyss Trench",
 	"reef": "Coral Atoll", "ember": "Ember Isle",
+	"blossom": "Blossom Isle", "crystal": "Crystal Isle", "starfall": "Starfall Isle",
 }
 
 

@@ -11,7 +11,7 @@ func run(t) -> void:
 
 func _data(t) -> void:
 	t.check(Data.fish.size() >= 45, "at least 45 fish species (have %d)" % Data.fish.size())
-	for w in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep", "reef", "ember"]:
+	for w in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep", "reef", "ember", "blossom", "crystal", "starfall"]:
 		var pool := Data.fish_for_water(w)
 		t.check(pool.size() >= 6, "water '%s' has >= 6 species (have %d)" % [w, pool.size()])
 		var rarities := {}
@@ -37,14 +37,14 @@ func _fishing(t) -> void:
 	rng.seed = 42
 	# Rarity distribution: commons dominate, luck pushes rarity up.
 	for water in ["shore", "lake", "ocean", "deep"]:
-		var counts_lo := [0, 0, 0, 0, 0, 0]
-		var counts_hi := [0, 0, 0, 0, 0, 0]
+		var counts_lo := [0, 0, 0, 0, 0, 0, 0, 0, 0]
+		var counts_hi := [0, 0, 0, 0, 0, 0, 0, 0, 0]
 		for i in 3000:
 			counts_lo[FishLogic.pick_species(water, 0.0, 12.0, "clear", rng).rarity] += 1
 			counts_hi[FishLogic.pick_species(water, 2.5, 12.0, "clear", rng).rarity] += 1
 		t.check(counts_lo[0] > counts_lo[2] and counts_lo[0] > 1000, "%s: commons dominate (%s)" % [water, counts_lo])
-		var rare_lo: int = counts_lo[3] + counts_lo[4] + counts_lo[5]
-		var rare_hi: int = counts_hi[3] + counts_hi[4] + counts_hi[5]
+		var rare_lo: int = counts_lo[3] + counts_lo[4] + counts_lo[5] + counts_lo[6] + counts_lo[7] + counts_lo[8]
+		var rare_hi: int = counts_hi[3] + counts_hi[4] + counts_hi[5] + counts_hi[6] + counts_hi[7] + counts_hi[8]
 		t.check(rare_hi > rare_lo, "%s: luck increases epic+ catches (%d -> %d)" % [water, rare_lo, rare_hi])
 	# Night / weather modifiers
 	var night_hits := 0

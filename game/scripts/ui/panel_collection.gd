@@ -3,7 +3,7 @@ extends PanelBase
 ## Fishdex: every species grouped by water type. Undiscovered ones are hidden
 ## but show where to look.
 
-const WATER_ORDER: Array[String] = ["shore", "lake", "river", "ocean", "swamp", "reef", "arctic", "deep", "ember"]
+const WATER_ORDER: Array[String] = ["shore", "lake", "river", "ocean", "swamp", "reef", "arctic", "deep", "ember", "blossom", "crystal", "starfall"]
 
 
 func _init() -> void:

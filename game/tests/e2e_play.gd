@@ -527,6 +527,40 @@ func _run() -> void:
 	Game.rod = rod_keep
 	Game.flags.erase("last_water")
 
+	print("== perks")
+	var lvl_p: int = Game.level
+	var perks_keep: Dictionary = Game.perks.duplicate()
+	Game.level = 10
+	Game.perks = {}
+	session.open_panel("pause")
+	await frames(4)
+	check(_all_text(session.panels["pause"].content).contains("Perks  (90 points to spend)"), "the pause menu shows the 90 points a level-10 player has earned")
+	check(_press_first(session.panels["pause"].content, "Perks"), "the Perks button is in the pause menu")
+	await frames(6)
+	var perk_panel: PanelBase = session.panels["perks"]
+	check(perk_panel.visible, "the perks panel opens from the pause menu")
+	var pt := _all_text(perk_panel.content)
+	check(pt.contains("Perk points: 90 free") and pt.contains("Fortune") and pt.contains("Quick Bite"), "the panel lists the perks and 90 free points")
+	var perk_luck_before: float = Game.fishing_stat("luck")
+	check(_press_first(perk_panel.content, "+1 (1 pt)"), "a +1 button buys a rank")
+	await frames(4)
+	check(Game.perk_points_free() == 89, "buying a rank spends its point (%d free)" % Game.perk_points_free())
+	check(Game.perk_rank("fortune") == 1 and Game.fishing_stat("luck") > perk_luck_before, "the Fortune perk really raised the luck stat")
+	perk_panel.tab = 2
+	perk_panel.refresh()
+	await frames(3)
+	check(_all_text(perk_panel.content).contains("Haggler") and _all_text(perk_panel.content).contains("Storekeeper"), "the Business tab lists its perks")
+	check(_press_first(perk_panel.content, "Reset"), "the reset button asks first")
+	await frames(3)
+	check(Game.perk_rank("fortune") == 1, "one tap on Reset changes nothing yet")
+	check(_press_first(perk_panel.content, "Really reset?"), "the second tap confirms")
+	await frames(3)
+	check(Game.perks.is_empty() and Game.perk_points_free() == 90, "reset gives all 90 points back")
+	perk_panel.close_panel()
+	await frames(3)
+	Game.level = lvl_p
+	Game.perks = perks_keep
+
 	print("== boat: buy, board, sail, dock, course line")
 	Game.money = maxi(Game.money, 5000)
 	Game.flags.erase("boat")

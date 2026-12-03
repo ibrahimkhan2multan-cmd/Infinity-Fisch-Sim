@@ -21,7 +21,7 @@ static func stall_count() -> int:
 
 
 static func sell_price(f: Dictionary) -> int:
-	return int(round(FishLogic.fish_value(f) * demand(f.get("sp", ""))))
+	return int(round(FishLogic.fish_value(f) * demand(f.get("sp", "")) * (1.0 + Game.perk_bonus("haggler"))))
 
 
 ## Sells one fish at the stall. Returns the payment (0 if it failed).

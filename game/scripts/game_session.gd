@@ -38,6 +38,8 @@ func start(progress: Callable = Callable()) -> void:
 		hud.toast("Welcome back! Your facilities kept working for %s." % Util.duration(minf(away, 43200.0)), "good")
 	elif Game.play_time < 5.0:
 		hud.toast("Welcome to Driftwood Village! Walk to the water's edge and hold CAST.", "info")
+	if Game.perk_points_free() > 0:
+		hud.toast("You have %d perk points to spend: Pause menu -> Perks." % Game.perk_points_free(), "rare")
 
 
 func _build_ui() -> void:
@@ -73,6 +75,7 @@ func _build_ui() -> void:
 	panels["kitchen"] = PanelKitchen.new()
 	panels["factory"] = PanelFactory.new()
 	panels["guild"] = PanelGuild.new()
+	panels["perks"] = PanelPerks.new()
 	var ferry := PanelFerry.new()
 	ferry.destinations = world.destinations
 	ferry.travel_requested.connect(_travel)
@@ -83,6 +86,7 @@ func _build_ui() -> void:
 	var pause := PanelPause.new()
 	pause.settings_requested.connect(func(): open_panel("settings"))
 	pause.journal_requested.connect(func(): _open_mystery("journal"))
+	pause.perks_requested.connect(func(): open_panel("perks"))
 	pause.menu_requested.connect(_quit_to_menu)
 	panels["pause"] = pause
 	for k in panels:

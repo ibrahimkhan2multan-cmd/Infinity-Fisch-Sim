@@ -300,7 +300,7 @@ func hook() -> void:
 		cap = FishLogic.auto_rarity_cap(luck)
 		luck *= FishLogic.AUTO_LUCK_FACTOR
 	var f := FishLogic.roll_catch(water_type, luck, cast_stats.get("size", 0.0), Clock.hour, Clock.weather, null,
-		cast_stats.get("depth_q", -1.0), cap, Game.pity() if not auto else Vector2.ZERO)
+		cast_stats.get("depth_q", -1.0), cap, Game.pity() if not auto else Vector2.ZERO, Game.perk_bonus("mutation_strain"))
 	if f.is_empty():
 		cancel("Nothing there.")
 		return

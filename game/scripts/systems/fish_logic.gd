@@ -189,10 +189,10 @@ static func tier_odds(water: String, luck: float, hour: float, weather: String,
 	return out
 
 
-static func roll_mutation(luck: float, rng: RandomNumberGenerator = null) -> String:
+static func roll_mutation(luck: float, rng: RandomNumberGenerator = null, bonus := 0.0) -> String:
 	var r := (rng.randf() if rng else randf())
 	var acc := 0.0
-	var boost := 1.0 + clampf(luck, 0.0, 3.0) * 0.35
+	var boost := (1.0 + clampf(luck, 0.0, 3.0) * 0.35) * (1.0 + maxf(0.0, bonus))
 	# Check rarest first so the rare ones are not starved by the common ones.
 	for key in ["void", "golden", "giant", "albino", "shiny"]:
 		acc += float(MUTATIONS[key][2]) * boost
@@ -236,12 +236,12 @@ static func make_fish(species_id: String, weight: float, mutation: String = "",
 ## Rolls a complete caught fish for the current conditions.
 static func roll_catch(water: String, luck: float, size_bonus: float, hour: float,
 		weather: String, rng: RandomNumberGenerator = null, depth_q := -1.0, max_rarity := 99,
-		pity := Vector2.ZERO) -> Dictionary:
+		pity := Vector2.ZERO, mutation_bonus := 0.0) -> Dictionary:
 	var sp := pick_species(water, luck, hour, weather, rng, depth_q, max_rarity, pity)
 	if sp == null:
 		return {}
 	var w := roll_weight(sp, size_bonus, rng)
-	var mutation := roll_mutation(luck, rng)
+	var mutation := roll_mutation(luck, rng, mutation_bonus)
 	if mutation == "giant":
 		w *= 1.5
 	var f := make_fish(sp.id, w, mutation)

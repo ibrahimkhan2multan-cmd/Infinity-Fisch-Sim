@@ -5,6 +5,7 @@ extends PanelBase
 signal settings_requested
 signal menu_requested
 signal journal_requested
+signal perks_requested
 
 
 func _init() -> void:
@@ -21,6 +22,10 @@ func _populate(_t: int) -> void:
 	col.add_theme_constant_override("separation", 14)
 	content.add_child(col)
 	col.add_child(UI.button("Resume", close_panel, true, Vector2(0, 76), UI.C_GOOD))
+	var free := Game.perk_points_free()
+	col.add_child(UI.button("Perks  (%d points to spend)" % free if free > 0 else "Perks", func():
+		close_panel()
+		perks_requested.emit(), true, Vector2(0, 76), UI.C_GOLD if free > 0 else UI.C_ACCENT))
 	if Mystery.started() or StarMystery.started():
 		col.add_child(UI.button("Mystery Journal", func():
 			close_panel()

@@ -38,6 +38,7 @@ var owned_rods: Array = ["twig_rod"]
 var rod: String = "twig_rod"
 var bait: String = ""
 var upgrades: Dictionary = {}        # upgrade id -> level
+var perks: Dictionary = {}           # perk id -> rank (points are earned with levels, see perk_points_*)
 var permits: Array = ["cove"]
 var unlocked_products: Array = ["fillet", "fishmeal"]
 var unlocked_stations: Array = ["grill", "prep"]
@@ -101,6 +102,7 @@ func reset_new_game() -> void:
 	rod = "twig_rod"
 	bait = "worm"
 	upgrades = {}
+	perks = {}
 	permits = ["cove"]
 	unlocked_products = ["fillet", "fishmeal"]
 	unlocked_stations = ["grill", "prep"]
@@ -128,7 +130,7 @@ func to_dict() -> Dictionary:
 		"dishes": dishes, "products": products, "crate": crate,
 		"owned_rods": owned_rods, "rod": rod, "bait": bait,
 		"charms_owned": charms_owned, "charms_equipped": charms_equipped,
-		"upgrades": upgrades, "permits": permits,
+		"upgrades": upgrades, "perks": perks, "permits": permits,
 		"unlocked_products": unlocked_products, "unlocked_stations": unlocked_stations,
 		"collection": collection, "buffs": buffs, "flags": flags, "stats": stats,
 		"tanks": tanks, "kitchen": kitchen, "factory_lines": factory_lines,
@@ -160,6 +162,8 @@ func from_dict(d: Dictionary) -> void:
 	rod = str(d.get("rod", "twig_rod"))
 	bait = str(d.get("bait", ""))
 	upgrades = _count_dict(d.get("upgrades"))
+	perks = _count_dict(d.get("perks"))
+	_clean_perks()
 	permits = _arr(d.get("permits", ["cove"]))
 	unlocked_products = _arr(d.get("unlocked_products", ["fillet", "fishmeal"]))
 	unlocked_stations = _arr(d.get("unlocked_stations", ["grill", "prep"]))
@@ -252,12 +256,12 @@ static func xp_needed(lv: int) -> int:
 func add_xp(amount: int) -> void:
 	if level >= MAX_LEVEL:
 		return
-	xp += maxi(1, int(round(float(amount) * XP_GAIN)))
+	xp += maxi(1, int(round(float(amount) * XP_GAIN * (1.0 + perk_bonus("quick_study")))))
 	while level < MAX_LEVEL and xp >= xp_needed(level):
 		xp -= xp_needed(level)
 		level += 1
 		level_up.emit(level)
-		notify.emit("Level up! You are now level %d." % level, "rare")
+		notify.emit("Level up! You are now level %d. +%d perk points (Pause menu -> Perks)." % [level, PerkDB.POINTS_PER_LEVEL], "rare")
 		Sfx.play("level_up")
 	xp_changed.emit()
 
@@ -265,12 +269,12 @@ func add_xp(amount: int) -> void:
 # ---- Inventory ---------------------------------------------------------------
 
 func capacity() -> int:
-	return BASE_CAPACITY + 8 * upgrade_level("backpack") + 25 * upgrade_level("backpack_xl") + 60 * upgrade_level("backpack_cooler")
+	return BASE_CAPACITY + 8 * upgrade_level("backpack") + 25 * upgrade_level("backpack_xl") + 60 * upgrade_level("backpack_cooler") + int(perk_bonus("deep_pockets"))
 
 
 ## Walking and running speed from Light Boots (and Sprint Training for running only).
 func walk_speed_mult() -> float:
-	return 1.0 + 0.06 * upgrade_level("boots")
+	return 1.0 + 0.06 * upgrade_level("boots") + perk_bonus("fleet_foot")
 
 
 func run_speed_mult() -> float:
@@ -278,11 +282,11 @@ func run_speed_mult() -> float:
 
 
 func swim_speed_mult() -> float:
-	return 1.0 + 0.08 * upgrade_level("swim_fins")
+	return 1.0 + 0.08 * upgrade_level("swim_fins") + perk_bonus("strong_swimmer")
 
 
 func warehouse_capacity() -> int:
-	return 20 + 15 * upgrade_level("warehouse")
+	return 20 + 15 * upgrade_level("warehouse") + int(perk_bonus("storekeeper"))
 
 
 func has_space(n := 1) -> bool:
@@ -398,17 +402,17 @@ func fishing_stat(stat: String, include_bait := true) -> float:
 			v = r.luck + (b.luck if b else 0.0)
 			if b and FishLogic.is_night(Clock.hour):
 				v += b.night_bonus
-			v += buff_amount("luck") + charm_total("luck")
+			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune")
 		"lure":
-			v = r.lure * (b.lure if b else 1.0) + buff_amount("lure")
+			v = r.lure * (b.lure if b else 1.0) + buff_amount("lure") + perk_bonus("quick_bite")
 		"control":
-			v = r.control + buff_amount("control")
+			v = minf(1.0, r.control + buff_amount("control") + perk_bonus("steady_hands"))
 		"resilience":
-			v = r.resilience + buff_amount("resilience")
+			v = minf(1.0, r.resilience + buff_amount("resilience") + perk_bonus("strong_line"))
 		"range":
-			v = minf(r.cast_range, GearDB.MAX_CAST_RANGE)
+			v = minf(r.cast_range + perk_bonus("far_caster"), GearDB.MAX_CAST_RANGE)
 		"size":
-			v = r.size_bonus
+			v = r.size_bonus + perk_bonus("big_catch")
 		"calm":
 			v = minf(CharmDB.MAX_CALM, charm_total("calm"))
 	return v
@@ -593,6 +597,80 @@ func buy_feed(qty: int) -> bool:
 
 
 # ---- Upgrades & permits -----------------------------------------------------------
+
+# ---- Perks -------------------------------------------------------------------
+
+## Every level gained gives PerkDB.POINTS_PER_LEVEL points. The total is worked out from the
+## level, so a save made before perks existed gets the points it should have by now.
+func perk_points_total() -> int:
+	return PerkDB.POINTS_PER_LEVEL * maxi(0, level - 1)
+
+
+func perk_points_spent() -> int:
+	var c := 0
+	for id in perks:
+		var p := PerkDB.get_perk(id)
+		if p != null:
+			c += p.total_cost(int(perks[id]))
+	return c
+
+
+func perk_points_free() -> int:
+	return maxi(0, perk_points_total() - perk_points_spent())
+
+
+func perk_rank(id: String) -> int:
+	return int(perks.get(id, 0))
+
+
+## Total bonus of a perk (rank * value per rank).
+func perk_bonus(id: String) -> float:
+	var p := PerkDB.get_perk(id)
+	return float(perk_rank(id)) * p.per_rank if p != null else 0.0
+
+
+func buy_perk(id: String) -> bool:
+	var p := PerkDB.get_perk(id)
+	if p == null:
+		return false
+	var rank := perk_rank(id)
+	if rank >= p.max_rank:
+		return false
+	var cost := p.rank_cost(rank)
+	if perk_points_free() < cost:
+		notify.emit("Not enough perk points (%d needed)." % cost, "bad")
+		Sfx.play("error")
+		return false
+	perks[id] = rank + 1
+	_perks_changed()
+	notify.emit("%s rank %d." % [p.name, rank + 1], "good")
+	Sfx.play("level_up")
+	return true
+
+
+## Gives every point back so the perks can be spent again.
+func reset_perks() -> void:
+	perks = {}
+	_perks_changed()
+
+
+func _perks_changed() -> void:
+	inventory_changed.emit()
+	equipment_changed.emit()
+	items_changed.emit()
+
+
+## Drops unknown perks and clamps ranks (a save from another version).
+func _clean_perks() -> void:
+	var clean := {}
+	for id in perks:
+		var p := PerkDB.get_perk(id)
+		if p != null and int(perks[id]) > 0:
+			clean[id] = mini(int(perks[id]), p.max_rank)
+	perks = clean
+	if perk_points_spent() > perk_points_total():
+		perks = {}   # cannot happen in normal play; refund everything rather than keep an invalid state
+
 
 func upgrade_level(id: String) -> int:
 	return int(upgrades.get(id, 0))

@@ -89,6 +89,9 @@ func _stat_summary() -> void:
 	var charm_luck: float = Game.charm_total("luck")
 	if charm_luck != 0.0:
 		parts.append("charms %+d%%" % int(round(charm_luck * 100.0)))
+	var perk_luck: float = Game.perk_bonus("fortune")
+	if perk_luck != 0.0:
+		parts.append("perks %+d%%" % int(round(perk_luck * 100.0)))
 	var buff_luck: float = Game.buff_amount("luck")
 	if buff_luck != 0.0:
 		parts.append("meal/buff %+d%%" % int(round(buff_luck * 100.0)))

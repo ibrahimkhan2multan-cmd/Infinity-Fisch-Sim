@@ -172,7 +172,7 @@ static func _pagoda(pos: Vector3, vb: VillageBuilder) -> void:
 	b.cylinder(Vector3.ZERO, 8.5, 8.0, 0.9, 8, Color("c9c6bd"))
 	var w := 6.2
 	var y := 0.9
-	for t in 4:
+	for t in StarMystery.PAGODA_ROOFS:
 		var wall_h := 3.0
 		b.box(Vector3(0, y + wall_h * 0.5, 0), Vector3(w, wall_h, w), Color("f2ece0"))
 		for s in [-1.0, 1.0]:
@@ -275,6 +275,21 @@ static func _crystal(vb: VillageBuilder, center: Vector2, home_dir: Vector2, lan
 	var gmi := _mesh_node(vb, _magic_mesh(gc, 2.2), Vector3(gp.x, Terrain.height_at(gp.x, gp.y) - 0.2, gp.y))
 	gmi.name = "GreatCrystal"
 	_body(gmi, [[Vector3(0, 8.0, 0), Vector3(8.0, 16.0, 8.0)]])
+	# a ring of prism pillars around the Great Crystal (the Prism Stone's riddle counts them)
+	var ring := MeshBuilder.new()
+	var ring_shapes: Array = []
+	var pcols := [Color("8a5aff"), Color("5adcff"), Color("ff6ad8"), Color("6affc8")]
+	for i in StarMystery.CRYSTAL_PILLARS:
+		var pa := TAU * float(i) / float(StarMystery.CRYSTAL_PILLARS)
+		var pw := gp + Vector2.from_angle(pa) * 12.5
+		var po := Vector3(pw.x - gp.x, Terrain.height_at(pw.x, pw.y) - Terrain.height_at(gp.x, gp.y) - 0.5, pw.y - gp.y)
+		var pc: Color = pcols[i % pcols.size()]
+		ring.cylinder(po, 1.3, 1.1, 7.5, 6, pc.darkened(0.1), pc)
+		ring.cylinder(po + Vector3(0, 7.5, 0), 1.1, 0.0, 2.8, 6, pc.lightened(0.3))
+		ring_shapes.append([po + Vector3(0, 4.2, 0), Vector3(2.4, 8.4, 2.4)])
+	var rmi := _mesh_node(vb, _magic_mesh(ring, 2.0), Vector3(gp.x, Terrain.height_at(gp.x, gp.y), gp.y))
+	rmi.name = "PrismPillars"
+	_body(rmi, ring_shapes)
 	# a crystal arch over the walk from the pier
 	var dir := (center - landing).normalized()
 	var side := Vector2(-dir.y, dir.x)
@@ -303,26 +318,27 @@ static func _starfall(vb: VillageBuilder, center: Vector2, home_dir: Vector2, la
 	var base_y := Terrain.STARFALL_DAIS_Y
 	var cy := Terrain.height_at(center.x, center.y)
 	# the temple sits behind the plaza, away from the pier
-	var tp := center - home_dir * 2.0
+	var tp := StarMystery.temple_pos()
 	var temple := MeshBuilder.new()
 	var marble := Color("f4f6ff")
 	var gold := Color("e8c24a")
 	temple.cylinder(Vector3.ZERO, 17.0, 16.0, 0.8, 16, Color("dfe4f5"))
 	temple.cylinder(Vector3(0, 0.8, 0), 15.0, 14.5, 0.6, 16, marble)
 	var cols: Array = []
-	for i in 10:
-		var a := TAU * i / 10.0
+	var nc := StarMystery.TEMPLE_COLUMNS
+	for i in nc:
+		var a := TAU * i / float(nc)
 		var pc := Vector3(cos(a) * 12.5, 1.4, sin(a) * 12.5)
 		temple.cylinder(pc, 0.95, 0.8, 9.0, 8, marble)
 		temple.cylinder(pc + Vector3(0, 9.0, 0), 1.25, 1.25, 0.5, 8, gold)
 		temple.cylinder(pc, 1.25, 1.25, 0.5, 8, gold)
 		cols.append([Vector3(pc.x, 5.9, pc.z), Vector3(1.9, 9.0, 1.9)])
-	for i in 10:
-		var a0 := TAU * i / 10.0
-		var a1 := TAU * (i + 1) / 10.0
+	for i in nc:
+		var a0 := TAU * i / float(nc)
+		var a1 := TAU * (i + 1) / float(nc)
 		var m := Vector3(cos(a0) + cos(a1), 0, sin(a0) + sin(a1)) * 0.5 * 12.5
 		var ang := atan2(m.x, m.z)
-		var ln := 2.0 * 12.5 * sin(PI / 10.0)
+		var ln := 2.0 * 12.5 * sin(PI / float(nc))
 		temple.box(Vector3(m.x, 11.2, m.z), Vector3(1.1, 0.9, ln + 0.4), marble.darkened(0.04), Basis(Vector3.UP, ang + PI * 0.5))
 	temple.sphere(Vector3(0, 11.6, 0), 12.6, gold, 16, 6, Vector3(1, 0.42, 1))
 	temple.cylinder(Vector3(0, 16.4, 0), 0.9, 0.2, 3.0, 8, gold)
@@ -354,11 +370,14 @@ static func _starfall(vb: VillageBuilder, center: Vector2, home_dir: Vector2, la
 	var rmi := MeshInstance3D.new()
 	rmi.mesh = ring.build(magic_material(2.4, 0.35))
 	ring_root.add_child(rmi)
-	# four star obelisks around the plaza
+	# star obelisks: four around the plaza and eight more on the wide plain
+	var obelisks: Array = []
 	for i in 4:
-		var a := TAU * (float(i) + 0.5) / 4.0 + 0.3
-		var op := center + Vector2.from_angle(a) * 46.0
-		if not _ground_ok(op) or _dist_to_segment(op, landing, center) < 8.0:
+		obelisks.append(center + Vector2.from_angle(TAU * (float(i) + 0.5) / 4.0 + 0.3) * 46.0)
+	for i in 8:
+		obelisks.append(center + Vector2.from_angle(TAU * float(i) / 8.0 + 0.2) * 100.0)
+	for op: Vector2 in obelisks:
+		if not _ground_ok(op) or _dist_to_segment(op, landing, center) < 8.0 or op.distance_to(Terrain.STARFALL_HILL) < 22.0:
 			continue
 		var ob := MeshBuilder.new()
 		ob.box(Vector3(0, 1.0, 0), Vector3(3.0, 2.0, 3.0), Color("dfe4f5"))
@@ -372,8 +391,37 @@ static func _starfall(vb: VillageBuilder, center: Vector2, home_dir: Vector2, la
 		var tm := _mesh_node(vb, tip.build(magic_material(3.0, 0.5)), Vector3(op.x, oy + 13.2, op.y))
 		tm.set_script(preload("res://scripts/world/bob.gd"))
 		tm.set_process(true)
+	# Astra's observatory on the hill at the far side of the island
+	var hp := Terrain.STARFALL_HILL
+	var hy := Terrain.height_at(hp.x, hp.y)
+	var obs := MeshBuilder.new()
+	obs.cylinder(Vector3(0, -2.0, 0), 8.5, 7.6, 2.8, 12, Color("c9cfe6"))
+	obs.cylinder(Vector3.ZERO, 6.4, 6.0, 6.5, 12, marble)
+	obs.sphere(Vector3(0, 6.4, 0), 6.3, gold, 14, 7, Vector3(1, 0.85, 1))
+	obs.box(Vector3(0, 9.4, 4.6), Vector3(2.0, 6.0, 4.0), Color("1c2040"))
+	obs.cylinder(Vector3(0, 9.0, 5.2), 0.55, 0.7, 5.5, 8, Color("e8c24a"), Color(0, 0, 0, 0), Basis(Vector3.RIGHT, -1.05))
+	obs.sphere(Vector3(0, 12.2, 8.0), 0.8, Color("fff0a8"), 8, 5)
+	var omi2 := _mesh_node(vb, obs.build(), Vector3(hp.x, hy, hp.y))
+	omi2.name = "Observatory"
+	_body(omi2, [[Vector3(0, 3.5, 0), Vector3(12.0, 8.0, 12.0)]])
+	# glowing star-flowers scattered over the plain
+	var flowers := MeshBuilder.new()
+	var fplaced := 0
+	var ftries := 0
+	while fplaced < 70 and ftries < 500:
+		ftries += 1
+		var fp := center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30.0, 112.0)
+		if not _ground_ok(fp) or _dist_to_segment(fp, landing, center) < 5.0 or fp.distance_to(Terrain.STARFALL_HILL) < 14.0:
+			continue
+		var fy := Terrain.height_at(fp.x, fp.y)
+		var fcol := Color("ffe9a0") if fplaced % 3 != 0 else Color("b8c8ff")
+		flowers.cylinder(Vector3(fp.x, fy, fp.y), 0.07, 0.05, 0.9, 4, Color("6a7aa8"))
+		flowers.sphere(Vector3(fp.x, fy + 1.0, fp.y), 0.32, fcol, 6, 4)
+		fplaced += 1
+	var fmi := _mesh_node(vb, _magic_mesh(flowers, 2.4), Vector3.ZERO)
+	fmi.name = "StarFlowers"
 	# falling stars and drifting stardust
-	_particles(vb, Vector3(center.x, 40.0, center.y), Vector3(70, 2, 70), Color(1.0, 0.96, 0.75, 0.9), 70,
+	_particles(vb, Vector3(center.x, 40.0, center.y), Vector3(110, 2, 110), Color(1.0, 0.96, 0.75, 0.9), 90,
 		Vector3(0.6, -3.2, 0.0), 1.0, 0.7, 12.0)
-	_particles(vb, Vector3(center.x, 10.0, center.y), Vector3(60, 8, 60), Color(0.75, 0.8, 1.0, 0.6), 60,
+	_particles(vb, Vector3(center.x, 10.0, center.y), Vector3(100, 8, 100), Color(0.75, 0.8, 1.0, 0.6), 80,
 		Vector3(0, 0.15, 0), 0.4, 0.4, 12.0)

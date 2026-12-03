@@ -63,6 +63,8 @@ func _charms() -> void:
 		CharmDB.SLOTS, Game.charms_equipped.size(), int(CharmDB.MAX_CALM * 100.0)])
 	for id in Data.charms:
 		var c: DataTypes.Charm = Data.charms[id]
+		if c.secret and not Game.charms_owned.has(id):
+			continue
 		var stats := charm_stats(c)
 		var icon := CharmIcon.make(c)
 		if Game.charms_owned.has(id):

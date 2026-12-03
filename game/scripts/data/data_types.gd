@@ -55,9 +55,10 @@ class Charm extends RefCounted:
 	var level_req: int = 1
 	var luck: float = 0.0        ## adds to rarity bias (like rod/bait luck)
 	var calm: float = 0.0        ## fraction by which the fish moves slower in the reel bar
-	var rarity: int = 0          ## 0..4 (charms), colours the name
+	var rarity: int = 0          ## 0..8 (charms), colours the name
 	var color: Color = Color("ffd23f")
 	var desc: String = ""
+	var secret: bool = false     ## not sold in shops (earned another way)
 
 
 class Bait extends RefCounted:

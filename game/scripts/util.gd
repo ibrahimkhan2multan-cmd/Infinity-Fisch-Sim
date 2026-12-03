@@ -9,7 +9,7 @@ const RARITY_COLORS: Array[Color] = [
 	Color("4ad8ff"), Color("ffe27a"), Color("e070ff"),
 ]
 ## Base selection weights per rarity for the fish roll.
-const RARITY_WEIGHTS: Array[float] = [60.0, 25.0, 10.0, 4.5, 0.7, 0.14, 0.028, 0.008, 0.0025]
+const RARITY_WEIGHTS: Array[float] = [60.0, 25.0, 10.0, 4.5, 2.3, 0.58, 0.09, 0.02, 0.004]
 ## XP awarded for catching a fish of each rarity.
 ## First rarity that gets a full-screen catch cinematic (Mythic and everything above it).
 const CINEMATIC_MIN_RARITY := 5

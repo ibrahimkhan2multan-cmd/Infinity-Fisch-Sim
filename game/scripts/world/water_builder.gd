@@ -70,7 +70,7 @@ func build(parent: Node3D) -> void:
 	var crystal := _plane(290.0, 0.05, _material(Color(0.42, 0.7, 0.98, 0.78), Color(0.22, 0.16, 0.6, 0.9), true, 2), Terrain.CRYSTAL)
 	crystal.name = "CrystalWater"
 	parent.add_child(crystal)
-	var starfall := _plane(290.0, 0.05, _material(Color(0.2, 0.28, 0.6, 0.8), Color(0.04, 0.04, 0.3, 0.93), true, 2), Terrain.STARFALL)
+	var starfall := _plane(420.0, 0.05, _material(Color(0.2, 0.28, 0.6, 0.8), Color(0.04, 0.04, 0.3, 0.93), true, 2), Terrain.STARFALL)
 	starfall.name = "StarfallWater"
 	parent.add_child(starfall)
 	parent.add_child(_river())

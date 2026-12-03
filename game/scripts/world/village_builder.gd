@@ -448,7 +448,8 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 		"blossom": "Blossom Fish Stand", "crystal": "Crystal Fish Stand", "starfall": "Starfall Fish Stand"}
 	var market_colors := {"bog": Color("55663a"), "coral": Color("2fb8a8"), "frost": Color("3a6ea5"), "trench": Color("a8386a"), "ember": Color("c9482a"),
 		"blossom": Color("f08ab4"), "crystal": Color("8a5aff"), "starfall": Color("e8c24a")}
-	_market_stand(center + Vector2(2, 3), market_names[id], market_colors[id])
+	# (on Starfall the Star Temple altar stands at the very centre, so the stall goes to the side)
+	_market_stand(center + (side * 26.0 if id == "starfall" else Vector2(2, 3)), market_names[id], market_colors[id])
 	_island_services(center, home_dir, id, start, side)
 	IslandDecor.build(self, id, center, home_dir, start)
 

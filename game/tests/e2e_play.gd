@@ -301,7 +301,7 @@ func _run() -> void:
 		var have := {}
 		var doors: Array[Interactable] = []
 		for ch in session.world.get_children():
-			if ch is Interactable and ch.action != "board" and ch.action != "dock" and Vector2(ch.position.x, ch.position.z).distance_to(ic) < 115.0:
+			if ch is Interactable and ch.action != "board" and ch.action != "dock" and Vector2(ch.position.x, ch.position.z).distance_to(ic) < (170.0 if ic == Terrain.STARFALL else 115.0):
 				have[ch.action] = true
 				doors.append(ch)
 		var missing: Array = need.filter(func(a): return not have.has(a))
@@ -545,6 +545,13 @@ func _run() -> void:
 		check(true, "a fish caught from the boat is in the backpack")
 	await frames(200)
 	check(bfish.state == FishingController.State.IDLE, "back to idle after the catch")
+	var cine_guard := 0
+	while is_instance_valid(session.hud.cinematic) and cine_guard < 60:
+		# the (Mythic+) catch cinematic locks the controls until it ends: press Skip
+		session.hud.cinematic.skip()
+		await frames(5)
+		cine_guard += 1
+	await frames(20)
 	var after_catch := player.global_position
 	Input.action_press("move_forward")
 	await frames(40)
@@ -661,6 +668,90 @@ func _run() -> void:
 	await shot("late_starfall_temple")
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
+
+	print("== starfall vigil (second mystery): world, panels, altar, charm")
+	StarMystery.reset_waits()
+	Game.flags.erase("star_mystery")
+	var spois = session.world.pois
+	var apos: Vector2 = StarMystery.ASTRA_POS
+	player.teleport(Vector3(apos.x + 1.0, Terrain.height_at(apos.x, apos.y) + 0.4, apos.y + 1.0), 0.0)
+	await frames(25)
+	var an: Interactable = player.nearest
+	check(an != null and an.action == "astra", "next to Astra you can speak with her")
+	await shot("star_observatory")
+	session.world.interact(an)
+	await frames(6)
+	check(session.is_panel_open() and session.panels["mystery"].visible and session.panels["mystery"].content.get_child_count() >= 2, "Astra offers the Starfall Vigil")
+	await shot("star_astra")
+	session.panels["mystery"].close_panel()
+	await frames(4)
+	for k in StarMystery.SHARDS:
+		var sp2: Vector2 = StarMystery.STONES[k]["pos"]
+		player.teleport(Vector3(sp2.x, Terrain.height_at(sp2.x, sp2.y) + 0.4, sp2.y + 2.4), 0.0)
+		await frames(30)
+		var sn2: Interactable = player.nearest
+		check(sn2 != null and sn2.action == "star_stone" and str(sn2.data.get("id")) == k, "the %s stone can be examined" % k)
+		session.world.interact(sn2)
+		await frames(6)
+		check(session.is_panel_open() and session.panels["mystery"].content.get_child_count() >= 6, "the %s stone shows its question and four answers" % k)
+		if k != "star":
+			await shot("star_stone_%s" % k)
+		session.panels["mystery"].close_panel()
+		await frames(4)
+		StarMystery.answer_stone(k, (StarMystery.stone_answer_index(k) + 1) % 4)
+		check(not StarMystery.has_shard(k), "a wrong answer in the world gives no shard")
+		StarMystery.reset_waits()
+		StarMystery.answer_stone(k, StarMystery.stone_answer_index(k))
+		check(StarMystery.has_shard(k), "the right answer gives the %s" % StarMystery.SHARD_NAMES[k])
+	await frames(4)
+	var star_glyph_hidden := true
+	for k in StarMystery.SHARDS:
+		if ((spois._star_stones[k] as Node3D).get_node("Glyph") as MeshInstance3D).visible:
+			star_glyph_hidden = false
+	check(star_glyph_hidden, "the stones stop glowing once their shard is taken")
+	check(not spois.chest_nodes["star_vault"].visible, "the reward chest is hidden before the altar opens")
+	var tpos: Vector2 = StarMystery.temple_pos()
+	player.teleport(Vector3(tpos.x, Terrain.height_at(tpos.x, tpos.y) + 0.4, tpos.y + 4.2), 0.0)
+	await frames(30)
+	var al: Interactable = player.nearest
+	check(al != null and al.action == "altar", "on the temple dais you can use the altar")
+	session.world.interact(al)
+	await frames(6)
+	check(session.is_panel_open() and session.panels["mystery"].content.get_child_count() >= 5, "the altar offers the three shards")
+	await shot("star_altar")
+	session.panels["mystery"].close_panel()
+	await frames(4)
+	var bad := StarMystery.place_shard("star")
+	check(not bool(bad["ok"]) and StarMystery.placed_count() == 0, "a wrong order resets the altar in the world")
+	StarMystery.place_shard("petal")
+	await frames(4)
+	var gem_vis := 0
+	for g in spois._star_gems:
+		if (g as MeshInstance3D).visible:
+			gem_vis += 1
+	check(gem_vis == 1, "one altar socket lights up per placed shard (%d)" % gem_vis)
+	StarMystery.place_shard("prism")
+	StarMystery.place_shard("star")
+	await frames(8)
+	check(StarMystery.altar_open() and spois.chest_nodes["star_vault"].visible, "the altar opens and the chest appears")
+	var cpos: Vector2 = tpos + StarMystery.CHEST_OFFSET
+	player.teleport(Vector3(cpos.x, Terrain.height_at(cpos.x, cpos.y) + 0.4, cpos.y + 1.4), 0.0)
+	await frames(30)
+	await shot("star_chest")
+	var cn: Interactable = player.nearest
+	check(cn != null and cn.action == "star_vault", "next to the chest you can take the charm")
+	session.world.interact(cn)
+	await frames(8)
+	check(Game.charms_owned.has("cosmos") and StarMystery.done(), "the Heart of the Cosmos is yours")
+	check(Game.charms_equipped.has("cosmos") and Game.fishing_stat("luck", false) >= Data.charms["cosmos"].luck, "it is worn and adds its luck (%.2f)" % Game.fishing_stat("luck", false))
+	await frames(10)
+	check(player.nearest == null or player.nearest.action != "star_vault", "the empty chest cannot be used a second time")
+	# journal shows both mysteries
+	(session.panels["pause"] as PanelPause).journal_requested.emit()
+	await frames(6)
+	check(session.is_panel_open() and session.panels["mystery"].content.get_child_count() >= 10, "the journal lists the star mystery steps")
+	session.panels["mystery"].close_panel()
+	await frames(4)
 
 	print("== catch cinematics")
 	var hud: Hud = session.hud

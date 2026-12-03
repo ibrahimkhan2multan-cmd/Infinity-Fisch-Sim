@@ -31,7 +31,7 @@ func run(t) -> void:
 	# each special water type exists near its island
 	var found := {}
 	for ang in range(0, 360, 20):
-		for pair in [["swamp", Terrain.BOG, 80.0], ["arctic", Terrain.FROST, 75.0], ["deep", Terrain.TRENCH, 60.0], ["reef", Terrain.CORAL, 70.0], ["ember", Terrain.EMBER, 70.0], ["blossom", Terrain.BLOSSOM, 100.0], ["crystal", Terrain.CRYSTAL, 100.0], ["starfall", Terrain.STARFALL, 100.0]]:
+		for pair in [["swamp", Terrain.BOG, 80.0], ["arctic", Terrain.FROST, 75.0], ["deep", Terrain.TRENCH, 60.0], ["reef", Terrain.CORAL, 70.0], ["ember", Terrain.EMBER, 70.0], ["blossom", Terrain.BLOSSOM, 100.0], ["crystal", Terrain.CRYSTAL, 100.0], ["starfall", Terrain.STARFALL, 150.0]]:
 			var c: Vector2 = pair[1]
 			var q: Vector2 = c + Vector2.from_angle(deg_to_rad(ang)) * float(pair[2])
 			if Terrain.water_type_at(q.x, q.y) == pair[0]:

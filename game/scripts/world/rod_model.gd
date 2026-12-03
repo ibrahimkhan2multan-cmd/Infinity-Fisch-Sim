@@ -139,4 +139,14 @@ static func _style(id: String) -> Dictionary:
 			d.merge({"grip": Color("1a3a3a"), "accent": Color("b9fff0"), "glow": Color("7fffe0"), "reel": 0.095, "metal": Color("9ae8d8"), "bend": 0.08, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
 		"infinity_rod":
 			d.merge({"grip": Color("7a4a14"), "accent": Color("fff0b0"), "glow": Color("ffd34a"), "reel": 0.09, "metal": Color("f0c24a"), "bend": 0.09, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
+		"blossom_rod":
+			d.merge({"grip": Color("5a2a3a"), "accent": Color("ffc2dc"), "glow": Color("ff8ac0"), "reel": 0.09, "metal": Color("f0b4cc"), "bend": 0.09, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
+		"prism_rod":
+			d.merge({"grip": Color("1a2a4a"), "accent": Color("b9f4ff"), "glow": Color("7ae0ff"), "reel": 0.095, "metal": Color("a8dcf0"), "bend": 0.08, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
+		"starlance_rod":
+			d.merge({"grip": Color("2a2440"), "accent": Color("fff2b0"), "glow": Color("ffe27a"), "reel": 0.095, "metal": Color("e8d28a"), "bend": 0.08, "pattern": "carbon", "crystal": true, "gem": true, "rings": true}, true)
+		"nova_rod":
+			d.merge({"grip": Color("3a1a4a"), "accent": Color("ffd0ff"), "glow": Color("ff9aff"), "reel": 0.1, "metal": Color("e0a8f0"), "bend": 0.07, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
+		"cosmos_rod":
+			d.merge({"grip": Color("14102a"), "accent": Color("e2d4ff"), "glow": Color("b9a2ff"), "reel": 0.105, "metal": Color("b4a8e8"), "bend": 0.06, "pattern": "carbon", "crystal": true, "gem": true, "rings": true}, true)
 	return d

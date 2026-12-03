@@ -300,10 +300,12 @@ func hook() -> void:
 		cap = FishLogic.auto_rarity_cap(luck)
 		luck *= FishLogic.AUTO_LUCK_FACTOR
 	var f := FishLogic.roll_catch(water_type, luck, cast_stats.get("size", 0.0), Clock.hour, Clock.weather, null,
-		cast_stats.get("depth_q", -1.0), cap)
+		cast_stats.get("depth_q", -1.0), cap, Game.pity() if not auto else Vector2.ZERO)
 	if f.is_empty():
 		cancel("Nothing there.")
 		return
+	if not auto:
+		Game.note_roll(int((Data.fish[f["sp"]] as DataTypes.FishSpecies).rarity))
 	current_fish = f
 	minigame = ReelMinigame.new()
 	minigame.setup(FishLogic.reel_difficulty(f), cast_stats.get("control", 0.3), cast_stats.get("resilience", 0.1), -1, cast_stats.get("calm", 0.0))

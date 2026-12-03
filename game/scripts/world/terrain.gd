@@ -11,7 +11,7 @@ extends RefCounted
 ##   Frostfin Isle   : island north-west        (ferry)
 ##   Trench Platform : small island far south-west (ferry)
 
-const WORLD_HALF := 560.0
+const WORLD_HALF := 640.0
 const SEA_LEVEL := 0.0
 
 const VILLAGE := Vector2(-20, 58)
@@ -46,8 +46,10 @@ const BLOSSOM_HILL := Vector2(484, 8)      ## the pagoda hill, on the side away 
 const CRYSTAL := Vector2(-450, 30)
 const CRYSTAL_R := 78.0
 const STARFALL := Vector2(120, 440)
-const STARFALL_R := 80.0
+const STARFALL_R := 128.0                  ## the biggest island: a wide plain, an observatory hill and room for the mystery
+const STARFALL_HILL := Vector2(150, 512)   ## the observatory hill, on the side away from the pier
 const STARFALL_DAIS_Y := 4.4
+const STARFALL_WATER_R := 190.0
 const NEW_ISLAND_WATER_R := 130.0          ## radius of the fishing-water zone around the big islands
 const ISLAND_Y := 2.6
 
@@ -139,8 +141,11 @@ static func height_at(x: float, z: float) -> float:
 	h = _flatten(h, p, EMBER, 28.0, ISLAND_Y)
 	h = _flatten(h, p, BLOSSOM, 44.0, ISLAND_Y)
 	h = _flatten(h, p, CRYSTAL, 44.0, ISLAND_Y)
-	h = _flatten(h, p, STARFALL, 44.0, ISLAND_Y)
+	h = _flatten(h, p, STARFALL, 58.0, ISLAND_Y)
 	h = _flatten(h, p, STARFALL, 22.0, STARFALL_DAIS_Y)     # raised marble dais for the temple
+	var dsh := p.distance_to(STARFALL_HILL)
+	if dsh < 50.0:
+		h += 9.0 * exp(-(dsh * dsh) / (2.0 * 14.0 * 14.0))   # the observatory hill
 	var dh := p.distance_to(BLOSSOM_HILL)
 	if dh < 40.0:
 		h += 7.0 * exp(-(dh * dh) / (2.0 * 11.0 * 11.0))   # the pagoda hill
@@ -217,7 +222,7 @@ static func water_type_at(x: float, z: float) -> String:
 		return "blossom"
 	if p.distance_to(CRYSTAL) < NEW_ISLAND_WATER_R:
 		return "crystal"
-	if p.distance_to(STARFALL) < NEW_ISLAND_WATER_R:
+	if p.distance_to(STARFALL) < STARFALL_WATER_R:
 		return "starfall"
 	# Starter cove: everything a basic rod can reach from the beach, plus the water
 	# around the village pier tip. Only long casts out to deep water are "ocean".
@@ -353,7 +358,7 @@ static func biome_color(x: float, z: float, h: float) -> Color:
 		return Color("7466b4").lerp(Color("55498f"), shade * 0.8)
 	if p.distance_to(STARFALL) < STARFALL_R + 16.0 and h > 0.9:
 		var tile := (int(floor(x / 4.0)) + int(floor(z / 4.0))) % 2 == 0
-		return Color("a3abcf") if tile else Color("8e97c2")
+		return Color("8089b4") if tile else Color("6f79a6")
 	if p.distance_to(EMBER) < EMBER_R + 16.0 and h > 0.9:
 		return Color("5c524d") if h > 1.6 else Color("4a403c")
 	if p.distance_to(CORAL) < CORAL_R + 16.0 and h > 0.9:

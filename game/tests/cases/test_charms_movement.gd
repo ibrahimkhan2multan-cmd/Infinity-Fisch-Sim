@@ -42,11 +42,11 @@ func _catalog(t) -> void:
 	for id in Data.charms:
 		var c: DataTypes.Charm = Data.charms[id]
 		n += 1
-		t.check(c.id == id and c.name != "" and c.price > 0 and c.level_req >= 1, "charm %s is well formed" % id)
+		t.check(c.id == id and c.name != "" and (c.price > 0 or c.secret) and c.level_req >= 1, "charm %s is well formed" % id)
 		t.check(c.luck > 0.0 or c.calm > 0.0, "charm %s gives luck or calm" % id)
 		luck_total += c.luck
 		calm_total += c.calm
-	t.check(n == 10, "10 charms in the catalogue (%d)" % n)
+	t.check(n == 11, "11 charms in the catalogue, one of them secret (%d)" % n)
 	t.check(luck_total > 1.0 and calm_total > 0.5, "both luck and calm charms exist")
 	_done += 1
 

@@ -97,5 +97,17 @@ func _draw() -> void:
 				pl.append(c + Vector2(cos(t) / den, sin(t) * cos(t) / den) * u * 1.05)
 			draw_polyline(pl, tint, 5.0, true)
 			draw_polyline(pl, hi, 1.5, true)
+		"cosmos":
+			# a bright eight-point star inside a ring of tiny stars
+			var sp := PackedVector2Array()
+			for k in 16:
+				var a5 := TAU * k / 16.0 - PI * 0.5
+				var rr := u * (1.0 if k % 2 == 0 else 0.38)
+				sp.append(c + Vector2(cos(a5), sin(a5)) * rr)
+			draw_colored_polygon(sp, tint)
+			draw_circle(c, u * 0.3, Color.WHITE)
+			for k in 8:
+				var a6 := TAU * (k + 0.5) / 8.0
+				draw_circle(c + Vector2(cos(a6), sin(a6)) * u * 1.3, 1.8, hi)
 		_:
 			draw_circle(c, u * 0.6, tint)

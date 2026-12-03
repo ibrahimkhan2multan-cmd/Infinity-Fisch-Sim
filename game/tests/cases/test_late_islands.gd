@@ -17,7 +17,8 @@ func run(t) -> void:
 	_islands(t)
 	_permits(t)
 	_cast_cap(t)
-	t.check(_done == 5, "all 4 late-island sections ran to the end (%d)" % _done)
+	_gear_and_pity(t)
+	t.check(_done == 6, "all late-island sections ran to the end (%d)" % _done)
 
 
 func _tiers(t) -> void:
@@ -78,7 +79,7 @@ func _odds(t) -> void:
 			t.check(float(mid[4]) / 8000.0 > 0.01, "%s: Legendary is a regular sight with a decent rod (%.1f%%)" % [water, float(mid[4]) / 80.0])
 			t.check(float(lo[4]) / 8000.0 > 0.005, "%s: Legendary is possible even with no luck in shallow water (%.1f%%)" % [water, float(lo[4]) / 80.0])
 		# Legendary must stay a rare event, never the usual catch
-		t.check(float(mid[4]) / 8000.0 < 0.2, "%s: Legendary is still rare (%.1f%%)" % [water, float(mid[4]) / 80.0])
+		t.check(float(mid[4]) / 8000.0 < 0.3, "%s: Legendary is still not the usual catch (%.1f%%)" % [water, float(mid[4]) / 80.0])
 	# the rarer the tier, the rarer the fish: use Starfall which has every tier
 	var s_mid := _roll_share("starfall", 1.0, 0.6, 23.0, 60000, 21)
 	print("   starfall luck 1.0 / dq 0.6 / night, 60000 casts: %s" % str(s_mid))
@@ -132,17 +133,29 @@ func _islands(t) -> void:
 		# its water: a ring of the right fishing water, further out plain ocean
 		var ring_ok := 0
 		for ang in range(0, 360, 30):
-			var q: Vector2 = c + Vector2.from_angle(deg_to_rad(ang)) * 105.0
+			var q: Vector2 = c + Vector2.from_angle(deg_to_rad(ang)) * (155.0 if pair[0] == "starfall" else 105.0)
 			if Terrain.water_type_at(q.x, q.y) == pair[0]:
 				ring_ok += 1
 		t.check(ring_ok >= 10, "%s fishing water surrounds the island (%d of 12 bearings)" % [pair[0], ring_ok])
+	# Starfall is the biggest island of all
+	var big := 0
+	for dx in range(-150, 151, 6):
+		for dz in range(-150, 151, 6):
+			if Terrain.water_level_at(Terrain.STARFALL.x + dx, Terrain.STARFALL.y + dz) == -INF:
+				big += 1
+	var star_area := big * 36
+	print("   Starfall land area (m2, 150 m box): %d (Blossom %d)" % [star_area, int(areas["blossom"])])
+	t.check(star_area > int(areas["blossom"]) * 1.5 and star_area > int(areas["crystal"]) * 1.5, "Starfall Isle is much bigger than Blossom and Crystal (%d m2)" % star_area)
+	t.check(Terrain.STARFALL_R >= 120.0 and Terrain.STARFALL.y + Terrain.STARFALL_WATER_R < Terrain.WORLD_HALF - 6.0, "Starfall and its water fit inside the world")
+	var shp := Terrain.STARFALL_HILL
+	t.check(Terrain.height_at(shp.x, shp.y) > 8.0 and Terrain.walkable(shp.x, shp.y), "Starfall has an observatory hill (%.1f m)" % Terrain.height_at(shp.x, shp.y))
 	# the pagoda hill really is a hill, and the Starfall dais is raised
 	var hp := Terrain.BLOSSOM_HILL
 	t.check(Terrain.height_at(hp.x, hp.y) > 8.0, "Blossom Isle has a pagoda hill (%.1f m)" % Terrain.height_at(hp.x, hp.y))
 	var sc := Terrain.STARFALL
 	t.check(Terrain.height_at(sc.x, sc.y) > Terrain.ISLAND_Y + 1.0, "Starfall Isle has a raised marble dais (%.1f m)" % Terrain.height_at(sc.x, sc.y))
 	# open sea far from everything is nothing but deep water
-	t.check(Terrain.height_at(0.0, 520.0) == -70.0 or Terrain.height_at(0.0, 520.0) < -20.0, "far sea is deep")
+	t.check(Terrain.height_at(-250.0, 600.0) < -20.0, "far sea is deep")
 	for w in NEW_WATERS:
 		t.check(Util.WATER_NAMES.has(w), "%s has a display name" % w)
 		var pool := Data.fish_for_water(w)
@@ -209,3 +222,100 @@ func _cast_cap(t) -> void:
 	for far in ["reef", "ember", "blossom", "crystal", "starfall", "arctic", "swamp"]:
 		t.check(not reach.has(far), "from the village pier a cast cannot reach %s water" % far)
 	_done += 1
+
+
+func _gear_and_pity(t) -> void:
+	# new rods sit above the Golden Infinity Rod in every stat that matters
+	var inf: DataTypes.Rod = Data.rods["infinity_rod"]
+	var prev := inf
+	for id in ["blossom_rod", "prism_rod", "starlance_rod", "nova_rod", "cosmos_rod"]:
+		var r: DataTypes.Rod = Data.rods.get(id)
+		t.check(r != null and not r.secret, "%s is a shop rod" % id)
+		if r == null:
+			continue
+		t.check(r.price > prev.price and r.level_req > prev.level_req and r.level_req <= Game.MAX_LEVEL, "%s costs more and needs a higher level than %s" % [id, prev.id])
+		t.check(r.luck > prev.luck and r.lure >= prev.lure and r.size_bonus > prev.size_bonus, "%s has more luck/lure/size than %s" % [id, prev.id])
+		t.check(r.control <= 1.0 and r.resilience <= 1.0 and r.cast_range <= GearDB.MAX_CAST_RANGE, "%s stays inside the caps" % id)
+		prev = r
+	# the relic rod is still better than every shop rod
+	var relic: DataTypes.Rod = Data.rods["relic_rod"]
+	t.check(relic.luck > Data.rods["cosmos_rod"].luck * 2.9, "the relic rod is still ~3x the best shop rod")
+	# new baits
+	var last_luck: float = Data.baits["golden_bait"].luck
+	for id in ["petal_bait", "prism_larva", "star_bait", "void_bait", "cosmic_chum"]:
+		var b: DataTypes.Bait = Data.baits.get(id)
+		t.check(b != null and b.price > 0 and b.luck > last_luck - 0.001 and b.lure >= 1.0, "bait %s exists and is stronger than the one before" % id)
+		if b != null:
+			last_luck = b.luck
+	t.check(Data.baits["moon_lure"].night_bonus >= 1.0, "the Moonlight Lure is a night bait")
+	t.check(Data.baits.size() == 10, "ten baits (%d)" % Data.baits.size())
+	# every new bait/rod can really be bought and used
+	Game.reset_new_game()
+	Game.money = 99999999
+	Game.level = 40
+	for id in ["blossom_rod", "cosmos_rod"]:
+		t.check(Game.buy_rod(id) and Game.owned_rods.has(id), "%s can be bought at level 40" % id)
+	Game.equip_rod("cosmos_rod")
+	t.check(Game.buy_bait("cosmic_chum", 3) and int(Game.baits.get("cosmic_chum", 0)) == 3, "Cosmic Chum can be bought")
+	Game.equip_bait("cosmic_chum")
+	var luck: float = Game.fishing_stat("luck")
+	t.check(absf(luck - (5.6 + 5.0)) < 0.001, "rod + bait luck add up (%.2f)" % luck)
+	Game.consume_bait()
+	t.check(int(Game.baits.get("cosmic_chum", 0)) == 2, "a cast uses one bait")
+	Game.reset_new_game()
+	Game.money = 100
+	t.check(not Game.buy_bait("cosmic_chum", 1) and Game.baits.get("cosmic_chum", 0) == 0, "a bait you cannot afford is refused")
+	# Bad-luck protection: legendary/mythic odds climb with the length of the dry spell
+	var base := _roll_pity("starfall", Vector2.ZERO, 40000, 31)
+	var long_dry := _roll_pity("starfall", Vector2(100, 200), 40000, 31)
+	print("   pity: no streak %s | 100/200 casts dry %s (tiers 4..8 of 40000)" % [str(base.slice(4, 9)), str(long_dry.slice(4, 9))])
+	t.check(long_dry[4] > base[4] * 2.0, "after 100 casts without a Legendary the odds are far higher")
+	t.check(long_dry[5] > base[5] * 2.5, "after 200 casts without a Mythic the odds are far higher")
+	# simulated players: nobody goes 200 casts without a Mythic with a mid-level setup
+	var worst := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var streaks_over := 0
+	for player in 300:
+		Game.flags.erase("pity")
+		var dry := 0
+		var longest := 0
+		for i in 400:
+			var sp := FishLogic.pick_species("starfall", 0.8, 12.0, "clear", rng, 0.5, 99, Game.pity())
+			Game.note_roll(sp.rarity)
+			if sp.rarity >= 5:
+				dry = 0
+			else:
+				dry += 1
+				longest = maxi(longest, dry)
+		worst = maxi(worst, longest)
+		if longest >= 200:
+			streaks_over += 1
+	print("   pity: longest dry spell without a Mythic among 300 simulated players (400 casts each): %d" % worst)
+	t.check(streaks_over == 0, "no simulated player went 200 casts without a Mythic (worst %d)" % worst)
+	Game.flags.erase("pity")
+	# note_roll bookkeeping
+	Game.note_roll(0)
+	Game.note_roll(4)
+	t.check(Game.pity() == Vector2(0, 2), "a Legendary resets only the Legendary counter %s" % str(Game.pity()))
+	Game.note_roll(5)
+	t.check(Game.pity() == Vector2(0, 0), "a Mythic resets both counters")
+	# the secret charm is the best there is and cannot be bought
+	var cosmos: DataTypes.Charm = Data.charms["cosmos"]
+	for c in Data.charms.values():
+		if c.id != "cosmos":
+			t.check(cosmos.luck > c.luck and cosmos.calm >= c.calm, "Heart of the Cosmos beats %s" % c.name)
+	Game.reset_new_game()
+	Game.money = 99999999
+	Game.level = 40
+	t.check(not Game.buy_charm("cosmos"), "the secret charm cannot be bought")
+	_done += 1
+
+
+func _roll_pity(water: String, pity: Vector2, n: int, seed_v: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var counts := [0, 0, 0, 0, 0, 0, 0, 0, 0]
+	for i in n:
+		counts[FishLogic.pick_species(water, 1.0, 12.0, "clear", rng, 0.6, 99, pity).rarity] += 1
+	return counts

@@ -21,6 +21,9 @@ func show_mode(p_mode: String, p_target := "") -> void:
 	match mode:
 		"stone": title = String(Mystery.STONES[target]["name"]) if Mystery.STONES.has(target) else "Stone"
 		"hermit": title = "Hermit Orrin"
+		"star_stone": title = String(StarMystery.STONES[target]["name"]) if StarMystery.STONES.has(target) else "Stone"
+		"astra": title = "Astra the Stargazer"
+		"altar": title = "Altar of the Star Temple"
 		_: title = "Mystery Journal"
 	if _title_label != null:
 		_title_label.text = title
@@ -30,6 +33,9 @@ func _populate(_t: int) -> void:
 	match mode:
 		"stone": _stone()
 		"hermit": _hermit()
+		"star_stone": _star_stone()
+		"astra": _astra()
+		"altar": _altar()
 		_: _journal()
 
 
@@ -122,12 +128,100 @@ func _list_doors() -> void:
 			[], UI.C_GOOD if Mystery.is_placed(k) else UI.C_TEXT)
 
 
+# ---- the Starfall Vigil ------------------------------------------------------------
+
+func _star_stone() -> void:
+	if not StarMystery.STONES.has(target):
+		add_note("Nothing happens.")
+		return
+	var st: Dictionary = StarMystery.STONES[target]
+	if StarMystery.has_shard(target):
+		add_note("The %s is quiet now. You hold the %s." % [st["name"], StarMystery.SHARD_NAMES[target]], UI.C_GOOD)
+		_result_note()
+		return
+	add_note(str(st["question"]), UI.C_TEXT)
+	add_note("Clue: " + str(st["clue"]))
+	_result_note()
+	var wait := StarMystery.seconds_locked(target)
+	if wait > 0:
+		live = true
+		add_note("The stone is silent for %d more seconds..." % wait, UI.C_BAD)
+	else:
+		live = false
+	_options(st["options"], func(i: int):
+		var r := StarMystery.answer_stone(target, i)
+		_say(str(r["text"]), bool(r["ok"])), wait <= 0)
+
+
+func _astra() -> void:
+	if not StarMystery.started():
+		add_note("A woman in a midnight-blue hood lowers her telescope. \"A star fell on these islands long ago and broke into three shards. " +
+			"One lies on Blossom Isle, one on Crystal Isle and one here. Each is guarded by a stone that asks about its island. " +
+			"Bring me all three and I will tell you how they go together. What waits for you at the end is the best charm there is.\"", UI.C_TEXT)
+		add_row("Accept the mystery", "Adds the Starfall Vigil to your Mystery Journal (Pause menu).",
+			[["Begin", func():
+				StarMystery.begin()
+				_say("The Mystery Journal now lists every step.", true), true, UI.C_GOOD]])
+		_result_note()
+		return
+	if StarMystery.done():
+		add_note("\"The Heart of the Cosmos chose you. Fish well, friend.\"", UI.C_GOOD)
+		return
+	if not StarMystery.all_shards():
+		add_note("\"You hold %d of 3 shards. The Petal Stone is on Blossom Isle (east), the Prism Stone on Crystal Isle (west), and the Star Stone here on Starfall Isle. " % StarMystery.shard_count() +
+			"Each asks you to count something that really stands on its island.\"", UI.C_TEXT)
+		for k in StarMystery.SHARDS:
+			add_row(str(StarMystery.SHARD_NAMES[k]), "found" if StarMystery.has_shard(k) else str(StarMystery.STONES[k]["island"]),
+				[], UI.C_GOOD if StarMystery.has_shard(k) else UI.C_TEXT)
+		return
+	if not StarMystery.altar_open():
+		add_note("\"Three shards! Listen well. Place them on the altar of the Star Temple, in the order of this verse:\"", UI.C_TEXT)
+		add_note("\"%s\"" % StarMystery.VERSE, UI.C_GOLD)
+		add_note("The altar is in the middle of the white marble temple on this island.")
+	else:
+		add_note("\"The altar is open. Go and take what is yours.\"", UI.C_GOOD)
+
+
+func _altar() -> void:
+	if StarMystery.done():
+		add_note("The altar is quiet. The Heart of the Cosmos is yours.", UI.C_GOOD)
+		return
+	if StarMystery.altar_open():
+		add_note("The altar is open. The Heart of the Cosmos waits in the chest beside it.", UI.C_GOOD)
+		return
+	if not StarMystery.all_shards():
+		add_note("A round altar of white marble with three empty sockets. You need all three shards of the fallen star.", UI.C_TEXT)
+		add_note("You hold %d of 3. Astra the stargazer (observatory on the hill) knows more." % StarMystery.shard_count())
+		return
+	add_note("Three sockets. Place the shards one by one. A wrong order makes them all fall back. Astra's verse tells the order.", UI.C_TEXT)
+	_result_note()
+	var placed := StarMystery.placed_list()
+	add_note("On the altar now: %s" % (", ".join(placed.map(func(k): return StarMystery.SHARD_NAMES[k])) if not placed.is_empty() else "nothing"))
+	for k in StarMystery.SHARDS:
+		if placed.has(k):
+			add_row(str(StarMystery.SHARD_NAMES[k]), "on the altar", [], UI.C_GOOD)
+		else:
+			add_row(str(StarMystery.SHARD_NAMES[k]), "", [["Place", func():
+				var r := StarMystery.place_shard(k)
+				_say(str(r["text"]), bool(r["ok"])), true, UI.C_GOLD]])
+
+
 # ---- journal ---------------------------------------------------------------------
 
 func _journal() -> void:
-	add_note("Secret of the island. Everything happens on the main island.", UI.C_DIM)
-	for line in Mystery.journal():
-		var done: bool = line[1]
-		add_row(("[x] " if done else "[ ] ") + str(line[0]), "", [], UI.C_GOOD if done else UI.C_TEXT)
-	if Mystery.done():
-		add_note("Mystery solved. The Relic of the Three Keys is yours.", UI.C_GOLD)
+	if Mystery.started():
+		add_header("The Three Keys (main island)")
+		for line in Mystery.journal():
+			var done: bool = line[1]
+			add_row(("[x] " if done else "[ ] ") + str(line[0]), "", [], UI.C_GOOD if done else UI.C_TEXT)
+		if Mystery.done():
+			add_note("Mystery solved. The Relic of the Three Keys is yours.", UI.C_GOLD)
+	if StarMystery.started():
+		add_header("The Starfall Vigil (Blossom, Crystal and Starfall)")
+		for line in StarMystery.journal():
+			var sdone: bool = line[1]
+			add_row(("[x] " if sdone else "[ ] ") + str(line[0]), "", [], UI.C_GOOD if sdone else UI.C_TEXT)
+		if StarMystery.done():
+			add_note("Mystery solved. The Heart of the Cosmos is yours.", UI.C_GOLD)
+	if not Mystery.started() and not StarMystery.started():
+		add_note("No mystery started yet. Hermit Orrin lives west of the Ancient Ruins; Astra lives on Starfall Isle.", UI.C_DIM)

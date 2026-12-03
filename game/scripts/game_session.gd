@@ -178,6 +178,14 @@ func _on_interacted(action: String, data: Dictionary) -> void:
 		"dock": _dock(str(data.get("dock", "")))
 		"stone": _open_mystery("stone", str(data.get("id", "")))
 		"hermit": _open_mystery("hermit")
+		"star_stone": _open_mystery("star_stone", str(data.get("id", "")))
+		"astra": _open_mystery("astra")
+		"altar": _open_mystery("altar")
+		"star_vault":
+			var tc := StarMystery.claim_reward()
+			if tc != "":
+				hud.toast(tc, "rare")
+			world.pois.apply_mystery_state()
 		"keyhole":
 			var r := Mystery.try_place(str(data.get("id", "")))
 			if str(r["text"]) != "":

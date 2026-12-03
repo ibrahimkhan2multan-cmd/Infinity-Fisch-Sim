@@ -12,7 +12,7 @@ const COLLIDE_ABOVE := -3.0             # chunks entirely below this have no col
 static var _material: ShaderMaterial = null
 static var _height_tex: ImageTexture = null
 
-const HEIGHT_TEX_SIZE := 320
+const HEIGHT_TEX_SIZE := 352
 const H_MIN := -8.0
 const H_MAX := 4.0
 

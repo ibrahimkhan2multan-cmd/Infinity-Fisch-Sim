@@ -5,6 +5,7 @@ extends RefCounted
 ## to keep the bar on it).
 
 const SLOTS := 3
+const SECRET_CHARM := "cosmos"
 const MAX_CALM := 0.5   ## combined calm is capped so the minigame never becomes trivial
 
 static func build() -> Dictionary:
@@ -19,7 +20,9 @@ static func build() -> Dictionary:
 		["pearl", "Tide Pearl", 3500, 11, 0.00, 0.26, 3, "9ff0e6", "The tide itself eases the fight. Fish are much slower."],
 		["starfall", "Starfall Pendant", 9000, 16, 0.65, 0.00, 4, "ff9dd8", "A fallen star. Legendary fish notice you."],
 		["tooth", "Leviathan Tooth", 10000, 17, 0.00, 0.36, 4, "e8e2d2", "Taken from something huge. Even monsters slow down for it."],
-		["infinity", "Infinity Charm", 30000, 22, 0.80, 0.25, 5, "ffe066", "Luck without end and a calm sea. The ultimate charm."],
+		["infinity", "Infinity Charm", 30000, 22, 0.80, 0.25, 5, "ffe066", "Luck without end and a calm sea. A golden charm."],
+		# Secret reward of the Starfall mystery: the best charm in the game (not sold anywhere).
+		["cosmos", "Heart of the Cosmos", 0, 1, 2.00, 0.40, 8, "c9a8ff", "A star that chose you. The best charm there is: huge luck and a very calm sea."],
 	]
 	var out := {}
 	for r in rows:
@@ -33,5 +36,6 @@ static func build() -> Dictionary:
 		c.rarity = r[6]
 		c.color = Color(r[7])
 		c.desc = r[8]
+		c.secret = c.id == SECRET_CHARM
 		out[c.id] = c
 	return out

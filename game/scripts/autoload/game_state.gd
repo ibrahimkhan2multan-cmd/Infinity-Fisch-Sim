@@ -310,6 +310,20 @@ func total_value(list: Array) -> int:
 
 # ---- Collection (fish-dex) -------------------------------------------------------
 
+## Casts since the last Legendary-or-better (x) and Mythic-or-better (y) bite: the bad-luck
+## protection in FishLogic.pick_species. Stored in flags so it is saved with the game.
+func pity() -> Vector2:
+	var p: Dictionary = flags.get("pity", {})
+	return Vector2(float(p.get("l", 0)), float(p.get("m", 0)))
+
+
+func note_roll(rarity: int) -> void:
+	var p: Dictionary = flags.get("pity", {"l": 0, "m": 0})
+	p["l"] = 0 if rarity >= 4 else int(p.get("l", 0)) + 1
+	p["m"] = 0 if rarity >= 5 else int(p.get("m", 0)) + 1
+	flags["pity"] = p
+
+
 ## Registers a catch in the collection. Returns true if the species is new.
 func record_catch(f: Dictionary) -> bool:
 	var id: String = f.get("sp", "")
@@ -432,7 +446,7 @@ func charm_total(stat: String) -> float:
 
 func buy_charm(id: String) -> bool:
 	var c: DataTypes.Charm = Data.charms.get(id)
-	if c == null or charms_owned.has(id):
+	if c == null or charms_owned.has(id) or c.secret:
 		return false
 	if level < c.level_req:
 		notify.emit("Requires level %d." % c.level_req, "bad")

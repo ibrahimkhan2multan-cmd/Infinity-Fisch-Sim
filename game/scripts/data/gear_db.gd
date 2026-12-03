@@ -20,7 +20,13 @@ static func build_rods() -> Dictionary:
 		["abyss_rod", "Abyss Reaper", 40000, 18, 1.80, 2.10, 0.70, 0.65, 42.0, 0.24, "6a3aa8", "Forged for monsters from the trench."],
 		["tide_rod", "Tidewarden", 60000, 20, 2.00, 2.20, 0.73, 0.70, 44.0, 0.27, "2fd0b8", "Blessed by the tides. Calm in the roughest water."],
 		["ember_rod", "Ember Drake", 95000, 22, 2.20, 2.30, 0.75, 0.74, 46.0, 0.29, "ff5a2a", "Hot as the volcano that made it."],
-		["infinity_rod", "Golden Infinity Rod", 150000, 25, 2.50, 2.50, 0.78, 0.80, 48.0, 0.32, "ffcf3a", "The ultimate rod. Legends bite for this one."],
+		["infinity_rod", "Golden Infinity Rod", 150000, 25, 2.50, 2.50, 0.78, 0.80, 48.0, 0.32, "ffcf3a", "A golden rod. Legends bite for this one."],
+		# Beyond the Golden Infinity: rods for the late islands (Blossom, Crystal, Starfall).
+		["blossom_rod", "Blossom Lance", 240000, 27, 3.00, 2.65, 0.81, 0.83, 48.0, 0.38, "ff9ac8", "Cherry-wood and silk thread. Petals drift around the line."],
+		["prism_rod", "Prism Spire", 360000, 30, 3.50, 2.80, 0.84, 0.86, 48.0, 0.45, "8ae8ff", "A shard of living crystal that bends the light and the fish."],
+		["starlance_rod", "Starfall Lance", 520000, 33, 4.10, 2.95, 0.87, 0.89, 48.0, 0.53, "ffe27a", "Forged from a fallen star. Mythic fish feel it from afar."],
+		["nova_rod", "Nova Caster", 780000, 36, 4.80, 3.10, 0.90, 0.92, 48.0, 0.62, "ffb0ff", "It burns like a young star. Celestial fish rise to meet it."],
+		["cosmos_rod", "Cosmos Weaver", 1200000, 39, 5.60, 3.25, 0.93, 0.95, 48.0, 0.75, "b9a2ff", "The last rod. It fishes the spaces between the stars."],
 	]
 	var out := {}
 	for r in rows:
@@ -63,7 +69,7 @@ static func _relic_rod(shop: Dictionary) -> DataTypes.Rod:
 	var rod := DataTypes.Rod.new()
 	rod.id = "relic_rod"
 	rod.name = "Relic of the Three Keys"
-	rod.price = 999999
+	rod.price = 9999999
 	rod.level_req = 1
 	rod.secret = true
 	rod.luck = best_luck * 3.0
@@ -85,6 +91,13 @@ static func build_baits() -> Dictionary:
 		["shrimp", "Fresh Shrimp", 15, 0.15, 1.20, 0.0, "A tasty treat for sea and river fish."],
 		["glow_lure", "Glow Lure", 25, 0.30, 1.35, 0.35, "Shines in the dark - extra luck at night."],
 		["golden_bait", "Golden Bait", 90, 0.80, 1.50, 0.0, "Rare fish go wild for it."],
+		# Late-game baits (the Tackle Shop sells them all; the price per cast is high).
+		["petal_bait", "Blossom Nectar", 220, 1.30, 1.65, 0.0, "Sweet as a spring grove. Rare fish crowd the line."],
+		["prism_larva", "Prism Larva", 400, 1.70, 1.75, 0.0, "A glittering grub from Crystal Isle. Strong luck."],
+		["moon_lure", "Moonlight Lure", 650, 1.10, 1.85, 1.60, "Silver light for night fishing: huge luck after dark."],
+		["star_bait", "Stardust Bait", 1000, 2.60, 2.00, 0.0, "Dusted with fallen stars. Mythic fish take notice."],
+		["void_bait", "Void Pearl Bait", 2000, 3.60, 2.20, 0.0, "A pearl that swallows light. The deepest fish cannot resist."],
+		["cosmic_chum", "Cosmic Chum", 4000, 5.00, 2.30, 0.0, "Pure starstuff. The best bait there is."],
 	]
 	var out := {}
 	for r in rows:

@@ -21,7 +21,7 @@ func _populate(_t: int) -> void:
 	col.add_theme_constant_override("separation", 14)
 	content.add_child(col)
 	col.add_child(UI.button("Resume", close_panel, true, Vector2(0, 76), UI.C_GOOD))
-	if Mystery.started():
+	if Mystery.started() or StarMystery.started():
 		col.add_child(UI.button("Mystery Journal", func():
 			close_panel()
 			journal_requested.emit(), true, Vector2(0, 76), UI.C_GOLD))

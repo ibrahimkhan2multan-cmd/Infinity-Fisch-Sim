@@ -40,6 +40,7 @@ func build(p_world: Node3D, p_village: VillageBuilder) -> void:
 		_chest(c[0], c[1], c[2])
 	apply_chest_state()
 	_mystery()
+	_star_mystery()
 	apply_mystery_state()
 	var cb := func(): apply_mystery_state()
 	Game.items_changed.connect(cb)
@@ -48,6 +49,8 @@ func build(p_world: Node3D, p_village: VillageBuilder) -> void:
 
 func apply_chest_state() -> void:
 	for id in chest_nodes:
+		if id == "vault" or id == "star_vault":
+			continue     # the mystery rewards are driven by apply_mystery_state
 		var n: Node3D = chest_nodes[id]
 		var open := Game.chest_is_open(id)
 		(n.get_node("Lid") as Node3D).rotation.x = -1.9 if open else 0.0
@@ -539,9 +542,17 @@ func _mystery() -> void:
 	_chest("vault", Mystery.VAULT_POS, "relic", "vault", "Open the sealed vault")
 
 
+func _set_use(it: Interactable, on: bool) -> void:
+	# a disabled collision shape is the reliable way to (un)register an Area3D at runtime
+	for c in it.get_children():
+		if c is CollisionShape3D:
+			(c as CollisionShape3D).set_deferred("disabled", not on)
+
+
 func apply_mystery_state() -> void:
 	if _hermit_it == null:
 		return
+	_apply_star_state()
 	for k in _stones:
 		var n: Node3D = _stones[k]
 		var held := Mystery.has_key(k)
@@ -562,3 +573,99 @@ func apply_mystery_state() -> void:
 		(v.get_node("Lid") as Node3D).rotation.x = -1.9 if fin else 0.0
 		(v.get_node("Beam") as Node3D).visible = show and not fin
 		(v.get_node("Use") as Interactable).set_deferred("monitorable", show and not fin)
+
+
+# ---- the Starfall Vigil (see StarMystery) ----------------------------------------------------
+
+var _star_stones: Dictionary = {}      # shard id -> Node3D
+var _star_gems: Array = []             # three altar sockets, in StarMystery.ORDER
+var _astra_it: Interactable
+var _altar_it: Interactable
+
+
+func _star_mystery() -> void:
+	var ap := _pos(StarMystery.ASTRA_POS)
+	var astra := village._npc("Astra", "Stargazer", ap, 3.3, Color("2a2f6a"), Color("1f2244"), Color("ffe27a"), "hood")
+	astra.name = "Astra"
+	_astra_it = Interactable.new().setup("Speak with Astra", "astra", 3.4, {})
+	_astra_it.position = ap + Vector3(0, 1.0, 0)
+	world.add_child(_astra_it)
+	for k in StarMystery.SHARDS:
+		var st: Dictionary = StarMystery.STONES[k]
+		var col: Color = StarMystery.SHARD_COLORS[k]
+		var root := Node3D.new()
+		root.name = "ShardStone_" + k
+		root.position = _pos(st["pos"])
+		var mb := MeshBuilder.new()
+		mb.cylinder(Vector3.ZERO, 1.4, 1.2, 0.5, 8, Color("5f6280"))
+		mb.cylinder(Vector3(0, 0.5, 0), 0.9, 0.5, 2.8, 6, Color("8a8fb4"))
+		mb.cone(Vector3(0, 3.3, 0), 0.5, 0.9, 6, Color("a9aed0"))
+		var glow := MeshBuilder.new()
+		glow.ellipsoid(Vector3(0, 1.9, 0.45), Vector3(0.3, 0.55, 0.08), col, col.lightened(0.3), 8, 5)
+		glow.ellipsoid(Vector3(0, 1.1, 0.6), Vector3(0.22, 0.22, 0.08), col, col.lightened(0.3), 8, 5)
+		var smi := MeshInstance3D.new()
+		smi.mesh = mb.build()
+		root.add_child(smi)
+		var glyph_mesh := ArrayMesh.new()
+		glow.add_surface(glyph_mesh, MeshBuilder.glow_material(3.0))
+		var gmi := MeshInstance3D.new()
+		gmi.name = "Glyph"
+		gmi.mesh = glyph_mesh
+		root.add_child(gmi)
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(2.0, 3.6, 2.0)
+		cs.shape = box
+		cs.position = Vector3(0, 1.8, 0)
+		body.add_child(cs)
+		root.add_child(body)
+		var lab := Props.label(String(st["name"]).to_upper(), 0.6, col, 12)
+		lab.position = Vector3(0, 4.6, 0)
+		root.add_child(lab)
+		var it := Interactable.new().setup("Examine the %s" % st["name"], "star_stone", 3.4, {"id": k})
+		it.position = Vector3(0, 1.0, 1.8)
+		root.add_child(it)
+		world.add_child(root)
+		_star_stones[k] = root
+	# the altar of the Star Temple: three sockets on its top, one light per shard
+	var tp := StarMystery.temple_pos()
+	var base_y := Terrain.STARFALL_DAIS_Y
+	_altar_it = Interactable.new().setup("Use the altar of the Star Temple", "altar", 5.4, {})
+	_altar_it.position = Vector3(tp.x, base_y + 1.5, tp.y)
+	world.add_child(_altar_it)
+	for i in StarMystery.ORDER.size():
+		var k: String = StarMystery.ORDER[i]
+		var col: Color = StarMystery.SHARD_COLORS[k]
+		var a := PI * (0.35 + 0.65 * float(i) / float(StarMystery.ORDER.size() - 1))
+		var gm := MeshBuilder.new()
+		gm.ellipsoid(Vector3(0, 0, 0), Vector3(0.34, 0.5, 0.34), col, col.lightened(0.3), 8, 5)
+		var gmesh := ArrayMesh.new()
+		gm.add_surface(gmesh, MeshBuilder.glow_material(3.4))
+		var gem := MeshInstance3D.new()
+		gem.name = "AltarGem_" + k
+		gem.mesh = gmesh
+		gem.position = Vector3(tp.x + cos(a) * 1.55, base_y + 3.4, tp.y + sin(a) * 1.55)
+		gem.visible = false
+		world.add_child(gem)
+		_star_gems.append(gem)
+	# the Heart of the Cosmos chest appears on the dais once the altar opens
+	_chest("star_vault", tp + StarMystery.CHEST_OFFSET, "relic", "star_vault", "Take the Heart of the Cosmos")
+
+
+func _apply_star_state() -> void:
+	if _astra_it == null:
+		return
+	for k in _star_stones:
+		(( _star_stones[k] as Node3D).get_node("Glyph") as MeshInstance3D).visible = not StarMystery.has_shard(k)
+	var placed := StarMystery.placed_list()
+	for i in _star_gems.size():
+		(_star_gems[i] as MeshInstance3D).visible = placed.has(StarMystery.ORDER[i]) or StarMystery.altar_open()
+	var v: Node3D = chest_nodes.get("star_vault")
+	if v != null:
+		var show := StarMystery.altar_open()
+		var fin := StarMystery.done()
+		v.visible = show
+		(v.get_node("Lid") as Node3D).rotation.x = -1.9 if fin else 0.0
+		(v.get_node("Beam") as Node3D).visible = show and not fin
+		_set_use(v.get_node("Use") as Interactable, show and not fin)

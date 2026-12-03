@@ -20,6 +20,11 @@ const AUTO_LUCK_PER_TIER := 0.55
 const AUTO_LUCK_FACTOR := 0.8   ## auto fishing uses 80 % of your luck
 
 
+## Every PITY_* casts without that tier add +100 % to its odds (see pick_species).
+const PITY_LEGENDARY := 25.0
+const PITY_MYTHIC := 40.0
+
+
 static func auto_rarity_cap(luck: float) -> int:
 	return clampi(1 + int(maxf(0.0, luck) / AUTO_LUCK_PER_TIER), 1, 4)
 
@@ -39,7 +44,8 @@ static func depth_weight(rarity: int, depth_q: float) -> float:
 
 
 static func pick_species(water: String, luck: float, hour: float, weather: String,
-		rng: RandomNumberGenerator = null, depth_q := -1.0, max_rarity := 99) -> DataTypes.FishSpecies:
+		rng: RandomNumberGenerator = null, depth_q := -1.0, max_rarity := 99,
+		pity := Vector2.ZERO) -> DataTypes.FishSpecies:
 	var pool: Array = Data.fish_for_water(water)
 	if max_rarity < 99:
 		# auto fishing: nothing rarer than the cap can bite (if a water has nothing that
@@ -66,7 +72,7 @@ static func pick_species(water: String, luck: float, hour: float, weather: Strin
 		w *= 1.0 + luck * float(sp.rarity) * 0.6
 		w *= depth_weight(sp.rarity, depth_q)
 		# Time of day and weather boost a fish that likes them. For ordinary fish the swing is
-		# large; for Legendary and above it is kept moderate (x0.5 .. x2.2) so a rare fish is
+		# large; for Legendary and above it is kept small (x0.8 .. x1.35) so a rare fish is
 		# never shut out by the clock or the weather alone, and is not wildly commoner in
 		# one water than in another.
 		var gate := 1.0
@@ -76,8 +82,14 @@ static func pick_species(water: String, luck: float, hour: float, weather: Strin
 		if sp.weather != "any" and sp.weather == weather:
 			gate *= 2.5
 		if sp.rarity >= 4:
-			gate = clampf(gate, 0.5, 2.2)
+			gate = clampf(gate, 0.8, 1.35)
 		w *= gate
+		# Bad-luck protection: the longer you go without a Legendary (pity.x) or a Mythic
+		# (pity.y), the more the odds climb, so nobody can go hundreds of casts empty-handed.
+		if sp.rarity == 4:
+			w *= minf(1.0 + pity.x / PITY_LEGENDARY, 6.0)
+		elif sp.rarity >= 5:
+			w *= minf(1.0 + pity.y / PITY_MYTHIC, 8.0 if sp.rarity == 5 else 3.0)
 		weights.append(w)
 	var idx := Util.weighted_index(weights, rng)
 	return pool[idx] if idx >= 0 else null
@@ -129,8 +141,9 @@ static func make_fish(species_id: String, weight: float, mutation: String = "",
 
 ## Rolls a complete caught fish for the current conditions.
 static func roll_catch(water: String, luck: float, size_bonus: float, hour: float,
-		weather: String, rng: RandomNumberGenerator = null, depth_q := -1.0, max_rarity := 99) -> Dictionary:
-	var sp := pick_species(water, luck, hour, weather, rng, depth_q, max_rarity)
+		weather: String, rng: RandomNumberGenerator = null, depth_q := -1.0, max_rarity := 99,
+		pity := Vector2.ZERO) -> Dictionary:
+	var sp := pick_species(water, luck, hour, weather, rng, depth_q, max_rarity, pity)
 	if sp == null:
 		return {}
 	var w := roll_weight(sp, size_bonus, rng)

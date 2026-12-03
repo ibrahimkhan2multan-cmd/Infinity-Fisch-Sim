@@ -50,9 +50,9 @@ func _fishing(t) -> void:
 	var night_hits := 0
 	var day_hits := 0
 	for i in 4000:
-		if FishLogic.pick_species("lake", 1.0, 23.0, "clear", rng).id == "ghost_sturgeon":
+		if FishLogic.pick_species("ocean", 1.0, 23.0, "clear", rng).id == "reef_squid":
 			night_hits += 1
-		if FishLogic.pick_species("lake", 1.0, 12.0, "clear", rng).id == "ghost_sturgeon":
+		if FishLogic.pick_species("ocean", 1.0, 12.0, "clear", rng).id == "reef_squid":
 			day_hits += 1
 	t.check(night_hits > day_hits * 1.5, "night-only fish are clearly likelier at night (%d vs %d)" % [night_hits, day_hits])
 	# weights & values

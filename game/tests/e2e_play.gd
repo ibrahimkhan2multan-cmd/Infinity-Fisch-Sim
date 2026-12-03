@@ -502,6 +502,31 @@ func _run() -> void:
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 
+	print("== luck display and high luck")
+	var luck_inv: PanelBase = session.panels["inventory"]
+	var rod_keep: String = Game.rod
+	Game.rod = "relic_rod"
+	Game.bait = ""
+	Game.flags["last_water"] = "ocean"
+	luck_inv.open_panel(4)
+	await frames(3)
+	check(luck_inv.tab == 4, "the Backpack has a Luck tab")
+	var luck_text := _all_text(luck_inv.content)
+	check(luck_text.contains("Total luck") and luck_text.contains("Mythic") and luck_text.contains("Your odds per cast"), "the Luck tab lists total luck and the odds of every tier")
+	check(luck_text.contains("Over 1000% luck"), "with the relic rod the Luck tab says the 1000%+ bonus is active")
+	luck_inv.close_panel()
+	await frames(70)   # the HUD refreshes its luck about once a second
+	var hud_text := _all_text(session.hud)
+	check(hud_text.contains("Luck %d%%" % int(round(Game.fishing_stat("luck") * 100.0))), "the HUD always shows your luck")
+	var mythics := 0
+	for i in 300:
+		var lf: Dictionary = FishLogic.roll_catch("ocean", Game.fishing_stat("luck"), 0.0, 12.0, "clear", null, 0.5)
+		if (Data.fish[lf["sp"]] as DataTypes.FishSpecies).rarity >= 5:
+			mythics += 1
+	check(mythics > 60, "with the relic rod %d of 300 daytime casts are Mythic or better" % mythics)
+	Game.rod = rod_keep
+	Game.flags.erase("last_water")
+
 	print("== boat: buy, board, sail, dock, course line")
 	Game.money = maxi(Game.money, 5000)
 	Game.flags.erase("boat")
@@ -1037,6 +1062,17 @@ func _has_text(node: Node, needle: String) -> bool:
 		if _has_text(c, needle):
 			return true
 	return false
+
+
+func _all_text(node: Node) -> String:
+	var out := ""
+	if node is Label:
+		out += (node as Label).text + "\n"
+	elif node is Button:
+		out += (node as Button).text + "\n"
+	for c in node.get_children():
+		out += _all_text(c)
+	return out
 
 
 func _find(node: Node, cls: String) -> Node:

@@ -222,7 +222,7 @@ func _refresh_stats() -> void:
 	_xp.value = float(Game.xp)
 	var rod_name := Game.rod_data().name
 	var b := Game.bait_data()
-	_gear.text = "%s · %s" % [rod_name, ("%s x%d" % [b.name, int(Game.baits.get(Game.bait, 0))]) if b != null and Game.bait != "" else "no bait"]
+	_gear.text = "%s · %s\nLuck %d%%" % [rod_name, ("%s x%d" % [b.name, int(Game.baits.get(Game.bait, 0))]) if b != null and Game.bait != "" else "no bait", int(round(Game.fishing_stat("luck") * 100.0))]
 
 
 func toast(text: String, kind := "info") -> void:
@@ -296,7 +296,15 @@ func _show_catch_card(f: Dictionary, is_new: bool) -> void:
 		_flash_screen(Color(rc.r, rc.g, rc.b, 0.3))
 
 
+var _stats_timer := 0.0
+
+
 func _process(delta: float) -> void:
+	# luck changes with the time of day (night baits) and when buffs run out
+	_stats_timer -= delta
+	if _stats_timer <= 0.0:
+		_stats_timer = 1.0
+		_refresh_stats()
 	_clock.text = "Day %d  ·  %s  ·  %s" % [Clock.day, Util.clock_text(Clock.hour), Clock.weather_name()]
 	if player:
 		_place.text = _place_name(player.global_position)

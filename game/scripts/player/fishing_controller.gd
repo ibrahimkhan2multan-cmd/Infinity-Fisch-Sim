@@ -390,6 +390,7 @@ func _launch() -> void:
 		_end_cast()
 		return
 	water_type = wt
+	Game.flags["last_water"] = wt
 	target = tp
 	# lock in the stats now (bait is used up by the cast)
 	cast_stats = {

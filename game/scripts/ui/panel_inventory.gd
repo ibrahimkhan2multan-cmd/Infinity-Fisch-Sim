@@ -7,7 +7,7 @@ extends PanelBase
 func _init() -> void:
 	super()
 	title = "Backpack"
-	tab_names = ["Fish", "Gear", "Dishes", "Products"]
+	tab_names = ["Fish", "Gear", "Dishes", "Products", "Luck"]
 	live = true
 
 
@@ -17,6 +17,7 @@ func _populate(t: int) -> void:
 		1: _gear()
 		2: _dishes()
 		3: _products()
+		4: _luck()
 
 
 func _fish() -> void:
@@ -39,6 +40,39 @@ func _fish() -> void:
 					Game.remove_fish(uid), not fav, UI.C_BAD],
 			], Util.rarity_color(sp.rarity))
 	add_more_row(list.size())
+
+
+## Luck tab: total luck, where it comes from and the exact odds of every rarity for a cast.
+func _luck() -> void:
+	_stat_summary()
+	var luck: float = Game.fishing_stat("luck")
+	var wt: String = str(Game.flags.get("last_water", "ocean"))
+	if Data.fish_for_water(wt).is_empty():
+		wt = "ocean"
+	var place: String = Data.locations[WorldDB.location_for_water(wt)].name
+	if luck >= FishLogic.HIGH_LUCK:
+		add_note("Over %d%% luck: Common and Uncommon hardly ever bite, Legendary and Mythic are your everyday catch." % int(FishLogic.HIGH_LUCK * 100.0))
+	else:
+		add_note("At %d%% luck and above Common and Uncommon almost never bite and Legendary / Mythic become common. You need %d%% more." % [
+			int(FishLogic.HIGH_LUCK * 100.0), int(round((FishLogic.HIGH_LUCK - luck) * 100.0))])
+	add_header("Your odds per cast  (%s water, mid depth)" % place)
+	var odds := FishLogic.tier_odds(wt, luck, Clock.hour, Clock.weather, 0.6, 99, Game.pity())
+	for r in range(odds.size() - 1, -1, -1):
+		add_row(Util.rarity_name(r), "%s" % _pct(float(odds[r])), [], Util.rarity_color(r))
+	var top_here := 0
+	for sp: DataTypes.FishSpecies in Data.fish_for_water(wt):
+		top_here = maxi(top_here, sp.rarity)
+	if top_here < 5:
+		add_note("No Mythic fish live in %s water - Mythics bite in the lake, ocean, swamp, arctic, reef, ember, deep, blossom, crystal and starfall waters." % place)
+	add_note("Odds are for the water type you fished last, at the current time and weather, with your bad-luck protection included. Deep water shifts them a little. Auto fishing uses 80% of your luck and tops out at Legendary.")
+
+
+static func _pct(p: float) -> String:
+	if p >= 0.1:
+		return "%.0f%%" % (p * 100.0)
+	if p >= 0.001:
+		return "%.1f%%" % (p * 100.0)
+	return "%.2f%%" % (p * 100.0) if p > 0.0 else "0%"
 
 
 ## Total luck (and the other fishing stats) with where each part comes from.

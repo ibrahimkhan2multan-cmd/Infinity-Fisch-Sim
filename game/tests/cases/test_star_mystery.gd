@@ -28,6 +28,11 @@ func _world(t) -> void:
 		var p: Vector2 = StarMystery.STONES[k]["pos"]
 		t.check(Terrain.height_at(p.x, p.y) > 1.5 and Terrain.walkable(p.x, p.y), "%s stone stands on dry land (%.1f m)" % [k, Terrain.height_at(p.x, p.y)])
 		t.check(p.distance_to(isl[k]) < float(rad[k]) - 10.0 and p.distance_to(isl[k]) > 30.0, "%s stone is on its own island, clear of the village ring (%.0f m from the centre)" % [k, p.distance_to(isl[k])])
+	# stones must not hide among the village buildings (ring 29-36 m) - keep them well outside it
+	for k in StarMystery.SHARDS:
+		var q: Vector2 = StarMystery.STONES[k]["pos"]
+		t.check(q.distance_to(isl[k]) > 45.0, "%s stone is well outside the village ring (%.0f m from the centre)" % [k, q.distance_to(isl[k])])
+	t.check((StarMystery.STONES["petal"]["pos"] as Vector2).distance_to(Terrain.BLOSSOM_HILL) < 35.0, "the Petal Stone is by the foot of the pagoda hill")
 	t.check(StarMystery.ASTRA_POS.distance_to(Terrain.STARFALL_HILL) < 25.0 and Terrain.walkable(StarMystery.ASTRA_POS.x, StarMystery.ASTRA_POS.y), "Astra stands by the observatory hill on dry land")
 	var tp := StarMystery.temple_pos()
 	t.check(tp.distance_to(Terrain.STARFALL) < 4.0 and Terrain.height_at(tp.x, tp.y) > 4.0, "the Star Temple altar is on the raised dais")

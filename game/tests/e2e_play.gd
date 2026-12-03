@@ -686,6 +686,7 @@ func _run() -> void:
 	session.panels["mystery"].close_panel()
 	await frames(4)
 	for k in StarMystery.SHARDS:
+		check(((spois._star_stones[k] as Node3D).get_node("Beam") as MeshInstance3D).visible, "a light beam marks the %s stone before its shard is taken" % k)
 		var sp2: Vector2 = StarMystery.STONES[k]["pos"]
 		player.teleport(Vector3(sp2.x, Terrain.height_at(sp2.x, sp2.y) + 0.4, sp2.y + 2.4), 0.0)
 		await frames(30)
@@ -709,6 +710,11 @@ func _run() -> void:
 		if ((spois._star_stones[k] as Node3D).get_node("Glyph") as MeshInstance3D).visible:
 			star_glyph_hidden = false
 	check(star_glyph_hidden, "the stones stop glowing once their shard is taken")
+	var beams_hidden := true
+	for k in StarMystery.SHARDS:
+		if ((spois._star_stones[k] as Node3D).get_node("Beam") as MeshInstance3D).visible:
+			beams_hidden = false
+	check(beams_hidden, "the light beams over the stones go out once their shard is taken")
 	check(not spois.chest_nodes["star_vault"].visible, "the reward chest is hidden before the altar opens")
 	var tpos: Vector2 = StarMystery.temple_pos()
 	player.teleport(Vector3(tpos.x, Terrain.height_at(tpos.x, tpos.y) + 0.4, tpos.y + 4.2), 0.0)

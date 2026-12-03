@@ -623,6 +623,26 @@ func _star_mystery() -> void:
 		var lab := Props.label(String(st["name"]).to_upper(), 0.6, col, 12)
 		lab.position = Vector3(0, 4.6, 0)
 		root.add_child(lab)
+		# a tall beam of light so the stone can be found from across the island (until solved)
+		var beam := MeshInstance3D.new()
+		beam.name = "Beam"
+		var bcm := CylinderMesh.new()
+		bcm.top_radius = 0.2
+		bcm.bottom_radius = 0.9
+		bcm.height = 46.0
+		bcm.radial_segments = 10
+		var bmat := StandardMaterial3D.new()
+		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bmat.albedo_color = Color(col.r, col.g, col.b, 0.28)
+		bcm.material = bmat
+		beam.mesh = bcm
+		beam.position = Vector3(0, 23.0, 0)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.visibility_range_end = 300.0
+		root.add_child(beam)
 		var it := Interactable.new().setup("Examine the %s" % st["name"], "star_stone", 3.4, {"id": k})
 		it.position = Vector3(0, 1.0, 1.8)
 		root.add_child(it)
@@ -658,6 +678,7 @@ func _apply_star_state() -> void:
 		return
 	for k in _star_stones:
 		(( _star_stones[k] as Node3D).get_node("Glyph") as MeshInstance3D).visible = not StarMystery.has_shard(k)
+		(( _star_stones[k] as Node3D).get_node("Beam") as MeshInstance3D).visible = not StarMystery.has_shard(k)
 	var placed := StarMystery.placed_list()
 	for i in _star_gems.size():
 		(_star_gems[i] as MeshInstance3D).visible = placed.has(StarMystery.ORDER[i]) or StarMystery.altar_open()

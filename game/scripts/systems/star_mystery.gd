@@ -32,21 +32,21 @@ const CHEST_OFFSET := Vector2(6.5, 7.5)     ## from the Star Temple centre (see 
 
 const STONES := {
 	"petal": {
-		"name": "Petal Stone", "island": "Blossom Isle", "pos": Vector2(468, 34),
+		"name": "Petal Stone", "island": "Blossom Isle", "pos": Vector2(492, 36),
 		"question": "I am the Petal Stone of Blossom Isle. I give my shard to those who have looked up at the pagoda. How many roofs does the pagoda on the hill have?",
-		"clue": "Blossom Isle: the pagoda stands on the hill on the far side from the pier. Count its curved roofs from the bottom to the top.",
+		"clue": "Blossom Isle: the stone stands at the foot of the pagoda hill (far side from the pier), marked by a pink beam of light. Count the pagoda's curved roofs from the bottom to the top.",
 		"options": ["3", "4", "5", "6"], "value": "4",
 	},
 	"prism": {
 		"name": "Prism Stone", "island": "Crystal Isle", "pos": Vector2(-508, 44),
 		"question": "I am the Prism Stone of Crystal Isle. I give my shard to those who have walked around the Great Crystal. How many prism pillars stand in a ring around it?",
-		"clue": "Crystal Isle: the Great Crystal is the huge crystal opposite the pier. Count the tall pillars of the ring around it.",
+		"clue": "Crystal Isle: the stone stands just outside the ring of pillars around the Great Crystal (the huge crystal opposite the pier), marked by a cyan beam of light. Count the tall pillars of the ring.",
 		"options": ["5", "6", "7", "8"], "value": "7",
 	},
 	"star": {
 		"name": "Star Stone", "island": "Starfall Isle", "pos": Vector2(60, 480),
 		"question": "I am the Star Stone of Starfall Isle. I give my shard to those who have stood inside the temple. How many golden columns hold up the Star Temple?",
-		"clue": "Starfall Isle: the white marble temple in the middle of the plaza. Count the columns of its ring.",
+		"clue": "Starfall Isle: the stone stands on the plain west of the temple, marked by a golden beam of light. Count the columns of the temple ring.",
 		"options": ["8", "10", "12", "14"], "value": "10",
 	},
 }

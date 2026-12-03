@@ -95,7 +95,7 @@ func _processing() -> void:
 	list.sort_custom(func(a, b): return FishLogic.fish_value(a) < FishLogic.fish_value(b))
 	if list.is_empty():
 		add_note("Your backpack has no fish to process.")
-	for f in list:
+	for f in page_of(list):
 		var uid := int(f["uid"])
 		var picked := _pick.has(uid)
 		add_row(FishLogic.display_name(f) + ("  *" if f.get("fav", false) else ""),
@@ -107,6 +107,7 @@ func _processing() -> void:
 					_pick.append(uid)
 				refresh(), picked or _pick.size() < Factory.batch_size(), UI.C_BAD if picked else UI.C_ACCENT]],
 			Util.rarity_color(Data.fish[f["sp"]].rarity))
+	add_more_row(list.size())
 
 
 func _warehouse() -> void:

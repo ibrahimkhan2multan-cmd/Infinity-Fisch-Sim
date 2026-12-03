@@ -265,7 +265,20 @@ func add_xp(amount: int) -> void:
 # ---- Inventory ---------------------------------------------------------------
 
 func capacity() -> int:
-	return BASE_CAPACITY + 8 * upgrade_level("backpack")
+	return BASE_CAPACITY + 8 * upgrade_level("backpack") + 25 * upgrade_level("backpack_xl") + 60 * upgrade_level("backpack_cooler")
+
+
+## Walking and running speed from Light Boots (and Sprint Training for running only).
+func walk_speed_mult() -> float:
+	return 1.0 + 0.06 * upgrade_level("boots")
+
+
+func run_speed_mult() -> float:
+	return walk_speed_mult() + 0.05 * upgrade_level("sprint_training")
+
+
+func swim_speed_mult() -> float:
+	return 1.0 + 0.08 * upgrade_level("swim_fins")
 
 
 func warehouse_capacity() -> int:

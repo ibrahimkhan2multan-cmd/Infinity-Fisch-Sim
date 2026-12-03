@@ -74,13 +74,14 @@ func _sell() -> void:
 		return
 	var list: Array = Game.fish.duplicate()
 	list.sort_custom(func(a, b): return Economy.sell_price(a) > Economy.sell_price(b))
-	for f in list:
+	for f in page_of(list):
 		var uid := int(f["uid"])
 		var sp: DataTypes.FishSpecies = Data.fish[f["sp"]]
 		var fav: bool = f.get("fav", false)
 		add_row(FishLogic.display_name(f) + ("  *" if fav else ""), UI.fish_line(f),
 			[["Sell " + Util.money(Economy.sell_price(f)), func(): Economy.sell_fish(uid), true, UI.C_GOOD]],
 			Util.rarity_color(sp.rarity))
+	add_more_row(list.size())
 
 
 func _bulk(max_rarity: int) -> void:

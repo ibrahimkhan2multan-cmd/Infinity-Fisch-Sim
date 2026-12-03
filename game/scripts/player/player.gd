@@ -151,7 +151,8 @@ func _physics_process(delta: float) -> void:
 	if fishing.auto and (_move_input.length() > 0.3 or not movement_enabled):
 		fishing.set_auto(false)   # walking away (or opening a menu) ends auto fishing
 	_update_swimming(delta)
-	var speed := (SWIM_RUN_SPEED if running else SWIM_SPEED) if swimming else (RUN_SPEED if running else WALK_SPEED)
+	var speed := (SWIM_RUN_SPEED if running else SWIM_SPEED) * Game.swim_speed_mult() if swimming \
+		else (RUN_SPEED * Game.run_speed_mult() if running else WALK_SPEED * Game.walk_speed_mult())
 	if fishing.state != FishingController.State.IDLE:
 		speed = 0.0
 	var target_vel := dir * speed * minf(1.0, _move_input.length())

@@ -35,14 +35,19 @@ static func build_locations() -> Dictionary:
 static func build_upgrades() -> Dictionary:
 	var rows: Array = [
 		# id, name, desc, max, base_cost, growth, level_req
-		["backpack", "Bigger Backpack", "+8 fish slots per level.", 10, 80, 1.45, 1],
+		["backpack", "Bigger Backpack", "+8 fish slots per level.", 16, 80, 1.45, 1],
+		["backpack_xl", "Expedition Pack", "+25 fish slots per level. Big money, big bag.", 8, 40000, 1.7, 22],
+		["backpack_cooler", "Ice Cooler", "+60 fish slots per level (a cooler box on your back).", 5, 600000, 1.9, 30],
+		["boots", "Light Boots", "+6% walking and running speed per level.", 10, 300, 1.6, 3],
+		["swim_fins", "Swim Fins", "+8% swimming speed per level.", 5, 900, 1.75, 8],
+		["sprint_training", "Sprint Training", "+5% running speed per level (on top of the boots).", 5, 6000, 1.9, 16],
 		["tank_count", "Extra Fish Tank", "Build another tank at the Hatchery.", 5, 400, 1.9, 4],
 		["tank_tech", "Tank Technology", "Tanks hold more fish and breed & grow faster.", 5, 600, 1.8, 5],
 		["market_stalls", "Market Stall", "More customers can queue at once.", 3, 500, 2.1, 3],
 		["factory_lines", "Factory Line", "Process more batches at the same time.", 5, 1200, 1.9, 6],
 		["factory_batch", "Bigger Batches", "+2 fish per factory batch.", 5, 1000, 1.8, 6],
 		["factory_speed", "Faster Machinery", "Factory lines run 12% faster per level.", 5, 1500, 1.8, 7],
-		["warehouse", "Warehouse", "Larger storage for products and assistant catches.", 8, 300, 1.5, 3],
+		["warehouse", "Warehouse", "Larger storage for products and assistant catches.", 14, 300, 1.5, 3],
 		["kitchen_speed", "Pro Kitchen", "Cooking is 10% faster per level.", 5, 450, 1.7, 4],
 		["pier", "Longer Pier", "Extends every pier (village, lake and island docks) 16 m further out, up to 4 times. Deeper water = rarer, better fish.", 4, 500, 1.8, 4],
 		["assistants", "Hire Assistant Angler", "Assistants fish for you and fill the dock crate.", 5, 700, 1.9, 5],

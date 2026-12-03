@@ -452,6 +452,54 @@ func _run() -> void:
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 
+	print("== bag and speed upgrades")
+	var lvl_keep: int = Game.level
+	Game.level = Game.MAX_LEVEL
+	var money_keep: int = Game.money
+	Game.money = 50000000
+	var sp_plain := await _ground_speed(player, false)
+	var run_plain := await _ground_speed(player, true)
+	check(sp_plain > 5.0 and sp_plain < 9.0, "walking without boots is about %.1f m/s" % Player.WALK_SPEED + " (%.2f)" % sp_plain)
+	var boots_keep: int = Game.upgrade_level("boots")
+	for i in 10:
+		Game.buy_upgrade("boots")
+	for i in 5:
+		Game.buy_upgrade("sprint_training")
+	var sp_boot := await _ground_speed(player, false)
+	var run_boot := await _ground_speed(player, true)
+	check(sp_boot > sp_plain * 1.45, "10 boots levels make walking clearly faster (%.2f -> %.2f m/s)" % [sp_plain, sp_boot])
+	check(run_boot > run_plain * 1.7, "boots + sprint training make running much faster (%.2f -> %.2f m/s)" % [run_plain, run_boot])
+	var cap_before: int = Game.capacity()
+	check(Game.buy_upgrade("backpack_xl") and Game.capacity() == cap_before + 25, "the Expedition Pack adds 25 slots in the real game (%d -> %d)" % [cap_before, Game.capacity()])
+	var gpanel: PanelBase = session.panels["guild"]
+	gpanel.open_panel(0)
+	await frames(3)
+	check(gpanel.content.get_child_count() > 6, "the guild panel lists the upgrades")
+	gpanel.close_panel()
+	# a long fish list is paged, not dumped all at once
+	Game.fish.clear()
+	for i in 120:
+		Game.fish.append(FishLogic.make_fish(Data.fish.keys()[0], 1.0))
+	var big_inv: PanelBase = session.panels["inventory"]
+	big_inv.tab = 0
+	big_inv.open_panel(0)
+	await frames(3)
+	var rows_first := big_inv.content.get_child_count()
+	check(rows_first < 120 and rows_first > 20, "a 120-fish backpack shows a page of rows first (%d nodes)" % rows_first)
+	check(_press_first(big_inv.content, "Show"), "the Show more button is there and works")
+	await frames(3)
+	check(big_inv.content.get_child_count() > rows_first, "Show more reveals more fish (%d -> %d nodes)" % [rows_first, big_inv.content.get_child_count()])
+	big_inv.close_panel()
+	Game.fish.clear()
+	Game.inventory_changed.emit()
+	Game.upgrades["boots"] = boots_keep
+	Game.upgrades.erase("sprint_training")
+	Game.upgrades.erase("backpack_xl")
+	Game.level = lvl_keep
+	Game.money = money_keep
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+
 	print("== boat: buy, board, sail, dock, course line")
 	Game.money = maxi(Game.money, 5000)
 	Game.flags.erase("boat")
@@ -963,6 +1011,21 @@ func _run() -> void:
 		print("  - ", m)
 	Save.delete_save()
 	get_tree().quit(1 if failures.size() > 0 else 0)
+
+
+## Holds "forward" for a moment and returns the ground speed (m/s) the player reaches.
+func _ground_speed(player: Node, run: bool) -> float:
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(15)
+	player.run_toggle = run
+	Input.action_press("move_forward")
+	await frames(30)
+	var v: Vector3 = player.velocity
+	var spd := Vector2(v.x, v.z).length()
+	Input.action_release("move_forward")
+	player.run_toggle = false
+	await frames(10)
+	return spd
 
 
 func _find(node: Node, cls: String) -> Node:

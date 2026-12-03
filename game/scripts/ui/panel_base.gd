@@ -77,7 +77,13 @@ func _ready() -> void:
 		sig.connect(_mark_dirty)
 
 
+## Long lists (a big backpack can hold hundreds of fish) show this many rows at first.
+const PAGE_ROWS := 40
+var _row_limit := PAGE_ROWS
+
+
 func open_panel(start_tab := 0) -> void:
+	_row_limit = PAGE_ROWS
 	tab = clampi(start_tab, 0, maxi(0, tab_names.size() - 1))
 	_title_label.text = title
 	visible = true
@@ -191,6 +197,21 @@ func add_note(text: String, color := UI.C_DIM) -> void:
 
 func add_row(title_text: String, sub := "", actions: Array = [], title_color := UI.C_TEXT, icon: Control = null) -> void:
 	content.add_child(UI.row(title_text, sub, actions, title_color, UI.C_ROW, icon))
+
+
+## Rows of a long list that fit under the current limit.
+func page_of(list: Array) -> Array:
+	return list.slice(0, _row_limit)
+
+
+## Adds a "Show more" row below a long list (call after the page of rows).
+func add_more_row(total: int) -> void:
+	if total <= _row_limit:
+		return
+	add_row("%d more not shown" % (total - _row_limit), "Long lists are shown in pages so the game stays fast.",
+		[["Show %d more" % mini(PAGE_ROWS, total - _row_limit), func():
+			_row_limit += PAGE_ROWS
+			refresh(), true, UI.C_ACCENT]])
 
 
 ## Shows the result message of a system call ("" = success) as a toast.

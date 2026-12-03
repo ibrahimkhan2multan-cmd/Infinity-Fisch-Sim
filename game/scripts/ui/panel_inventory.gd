@@ -26,7 +26,7 @@ func _fish() -> void:
 		return
 	var list: Array = Game.fish.duplicate()
 	list.sort_custom(func(a, b): return FishLogic.fish_value(a) > FishLogic.fish_value(b))
-	for f in list:
+	for f in page_of(list):
 		var sp: DataTypes.FishSpecies = Data.fish[f["sp"]]
 		var uid := int(f["uid"])
 		var fav: bool = f.get("fav", false)
@@ -38,6 +38,7 @@ func _fish() -> void:
 				["Release", func():
 					Game.remove_fish(uid), not fav, UI.C_BAD],
 			], Util.rarity_color(sp.rarity))
+	add_more_row(list.size())
 
 
 func _gear() -> void:

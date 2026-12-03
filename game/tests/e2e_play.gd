@@ -446,6 +446,8 @@ func _run() -> void:
 	gear_inv.refresh()
 	await frames(3)
 	check(gear_inv.content.get_child_count() > 3, "Gear tab shows the relic rod")
+	var want_luck := "Total luck: %+d%%" % int(round(Game.fishing_stat("luck") * 100.0))
+	check(_has_text(gear_inv.content, want_luck), "the Gear tab shows the total luck (%s)" % want_luck)
 	# put the starter rod back for the rest of the test
 	Game.rod = "twig_rod"
 	Game.equipment_changed.emit()
@@ -1026,6 +1028,15 @@ func _ground_speed(player: Node, run: bool) -> float:
 	player.run_toggle = false
 	await frames(10)
 	return spd
+
+
+func _has_text(node: Node, needle: String) -> bool:
+	if node is Label and (node as Label).text.contains(needle):
+		return true
+	for c in node.get_children():
+		if _has_text(c, needle):
+			return true
+	return false
 
 
 func _find(node: Node, cls: String) -> Node:

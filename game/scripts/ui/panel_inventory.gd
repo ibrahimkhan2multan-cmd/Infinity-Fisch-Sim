@@ -41,7 +41,31 @@ func _fish() -> void:
 	add_more_row(list.size())
 
 
+## Total luck (and the other fishing stats) with where each part comes from.
+func _stat_summary() -> void:
+	add_header("Your fishing stats (right now)")
+	var r: DataTypes.Rod = Game.rod_data()
+	var parts: Array[String] = ["rod %+d%%" % int(round(r.luck * 100.0))]
+	var has_bait: bool = Game.bait != "" and int(Game.baits.get(Game.bait, 0)) > 0
+	if has_bait:
+		var b: DataTypes.Bait = Game.bait_data()
+		parts.append("bait %+d%%" % int(round(b.luck * 100.0)))
+		if FishLogic.is_night(Clock.hour) and b.night_bonus > 0.0:
+			parts.append("night bait %+d%%" % int(round(b.night_bonus * 100.0)))
+	var charm_luck: float = Game.charm_total("luck")
+	if charm_luck != 0.0:
+		parts.append("charms %+d%%" % int(round(charm_luck * 100.0)))
+	var buff_luck: float = Game.buff_amount("luck")
+	if buff_luck != 0.0:
+		parts.append("meal/buff %+d%%" % int(round(buff_luck * 100.0)))
+	add_row("Total luck: %+d%%" % int(round(Game.fishing_stat("luck") * 100.0)), "  ·  ".join(parts))
+	add_note("Lure x%.2f · Control %d%% · Range %dm · Size %+d%% · Calm %d%%" % [
+		Game.fishing_stat("lure"), int(Game.fishing_stat("control") * 100.0), int(Game.fishing_stat("range")),
+		int(Game.fishing_stat("size") * 100.0), int(round(Game.fishing_stat("calm") * 100.0))])
+
+
 func _gear() -> void:
+	_stat_summary()
 	add_header("Rods")
 	for id in Game.owned_rods:
 		var r: DataTypes.Rod = Data.rods[id]

@@ -513,6 +513,7 @@ func _run() -> void:
 	check(luck_inv.tab == 4, "the Backpack has a Luck tab")
 	var luck_text := _all_text(luck_inv.content)
 	check(luck_text.contains("Total luck") and luck_text.contains("Mythic") and luck_text.contains("Your odds per cast"), "the Luck tab lists total luck and the odds of every tier")
+	check(luck_text.contains("Manual casts since your last Legendary+") and luck_text.contains("Mythic+ species caught"), "the Luck tab shows the casts since the last Legendary/Mythic")
 	check(luck_text.contains("Over 1000% luck"), "with the relic rod the Luck tab says the 1000%+ bonus is active")
 	luck_inv.close_panel()
 	await frames(70)   # the HUD refreshes its luck about once a second

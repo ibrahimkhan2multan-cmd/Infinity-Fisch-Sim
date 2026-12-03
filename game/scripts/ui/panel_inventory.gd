@@ -59,6 +59,14 @@ func _luck() -> void:
 	var odds := FishLogic.tier_odds(wt, luck, Clock.hour, Clock.weather, 0.6, 99, Game.pity())
 	for r in range(odds.size() - 1, -1, -1):
 		add_row(Util.rarity_name(r), "%s" % _pct(float(odds[r])), [], Util.rarity_color(r))
+	var pity: Vector2 = Game.pity()
+	var mythic_caught := 0
+	for id in Game.collection:
+		var csp: DataTypes.FishSpecies = Data.fish.get(id)
+		if csp != null and csp.rarity >= 5:
+			mythic_caught += 1
+	add_note("Manual casts since your last Legendary+: %d  ·  since your last Mythic+: %d  ·  Mythic+ species caught: %d. (Auto fishing does not count here and never brings up a Mythic: it stops at Legendary.)" % [
+		int(pity.x), int(pity.y), mythic_caught], UI.C_TEXT)
 	var top_here := 0
 	for sp: DataTypes.FishSpecies in Data.fish_for_water(wt):
 		top_here = maxi(top_here, sp.rarity)

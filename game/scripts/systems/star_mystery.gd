@@ -185,7 +185,7 @@ static func claim_reward() -> String:
 	_s()["done"] = true
 	if not Game.charms_owned.has(REWARD_CHARM):
 		Game.charms_owned.append(REWARD_CHARM)
-	if Game.charms_equipped.size() < CharmDB.SLOTS and not Game.charms_equipped.has(REWARD_CHARM):
+	if Game.charms_equipped.size() < Game.charm_slots() and not Game.charms_equipped.has(REWARD_CHARM):
 		Game.charms_equipped.append(REWARD_CHARM)
 	Sfx.play("coin")
 	Game.equipment_changed.emit()

@@ -60,7 +60,7 @@ static func charm_stats(c: DataTypes.Charm) -> String:
 
 func _charms() -> void:
 	add_note("Equip up to %d charms (%d on now). Luck finds rarer fish; Calm slows the fish in the reel bar (max %d%% total)." % [
-		CharmDB.SLOTS, Game.charms_equipped.size(), int(CharmDB.MAX_CALM * 100.0)])
+		Game.charm_slots(), Game.charms_equipped.size(), int(CharmDB.MAX_CALM * 100.0)])
 	for id in Data.charms:
 		var c: DataTypes.Charm = Data.charms[id]
 		if c.secret and not Game.charms_owned.has(id):

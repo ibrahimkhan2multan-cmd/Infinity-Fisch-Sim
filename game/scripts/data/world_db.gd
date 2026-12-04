@@ -38,6 +38,7 @@ static func build_upgrades() -> Dictionary:
 		["backpack", "Bigger Backpack", "+8 fish slots per level.", 16, 80, 1.45, 1],
 		["backpack_xl", "Expedition Pack", "+25 fish slots per level. Big money, big bag.", 8, 40000, 1.7, 22],
 		["backpack_cooler", "Ice Cooler", "+60 fish slots per level (a cooler box on your back).", 5, 600000, 1.9, 30],
+		["charm_slots", "Charm Belt", "+1 charm you can wear at once per level (3 slots to start, up to 8).", 5, 20000, 2.4, 12],
 		["boots", "Light Boots", "+6% walking and running speed per level.", 10, 300, 1.6, 3],
 		["swim_fins", "Swim Fins", "+8% swimming speed per level.", 5, 900, 1.75, 8],
 		["sprint_training", "Sprint Training", "+5% running speed per level (on top of the boots).", 5, 6000, 1.9, 16],

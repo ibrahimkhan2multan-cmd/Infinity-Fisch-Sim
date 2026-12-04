@@ -23,6 +23,7 @@ func show_mode(p_mode: String, p_target := "") -> void:
 		"hermit": title = "Hermit Orrin"
 		"star_stone": title = String(StarMystery.STONES[target]["name"]) if StarMystery.STONES.has(target) else "Stone"
 		"astra": title = "Astra the Stargazer"
+		"maren": title = "Maren the Tidecaller"
 		"altar": title = "Altar of the Star Temple"
 		_: title = "Mystery Journal"
 	if _title_label != null:
@@ -35,6 +36,7 @@ func _populate(_t: int) -> void:
 		"hermit": _hermit()
 		"star_stone": _star_stone()
 		"astra": _astra()
+		"maren": _maren()
 		"altar": _altar()
 		_: _journal()
 
@@ -182,6 +184,35 @@ func _astra() -> void:
 		add_note("\"The altar is open. Go and take what is yours.\"", UI.C_GOOD)
 
 
+func _maren() -> void:
+	if not Regalia.started():
+		add_note("A tall woman with salt in her hair looks up from a tide chart. \"The Drowned King wore a crown, held a trident and sealed his treaties with a signet. " +
+			"His chalice and his pearl went down with him. Five pieces, scattered into five waters. Fish them up and I will forge them into a rod 500% better than the best any shop sells.\"", UI.C_TEXT)
+		add_note("\"I will tell you where each one sleeps. You must work out which water that is.\"", UI.C_TEXT)
+		add_row("Accept the mystery", "Adds the Drowned Regalia to your Mystery Journal (Pause menu).",
+			[["Begin", func():
+				Regalia.begin()
+				_say("Every manual bite in the right water can now bring up a piece.", true), true, UI.C_GOOD]])
+		_result_note()
+		return
+	if Regalia.done():
+		add_note("\"The regalia sings in your hands. Fish well, friend.\"", UI.C_GOOD)
+		return
+	add_note("\"You hold %d of 5 pieces. Cast a line in the right water and sooner or later the sea gives it back. Auto fishing never finds them - cast by hand.\"" % Regalia.piece_count(), UI.C_TEXT)
+	for k in Regalia.PIECES:
+		if Regalia.has_piece(k):
+			add_row(str(Regalia.NAMES[k]), "found", [], UI.C_GOOD)
+		else:
+			add_row(str(Regalia.NAMES[k]), str(Regalia.RIDDLES[k]), [], UI.C_TEXT)
+	_result_note()
+	if Regalia.all_pieces():
+		add_note("\"All five! The rite needs a low tide: come when the moon is up, after half past seven in the evening.\"", UI.C_GOLD)
+		add_row("Forge the rod", "Works only at night (19:30 - 5:30).",
+			[["Begin the rite", func():
+				var r := Regalia.forge()
+				_say(str(r["text"]), bool(r["ok"])), true, UI.C_GOLD]])
+
+
 func _altar() -> void:
 	if StarMystery.done():
 		add_note("The altar is quiet. The Heart of the Cosmos is yours.", UI.C_GOOD)
@@ -223,5 +254,12 @@ func _journal() -> void:
 			add_row(("[x] " if sdone else "[ ] ") + str(line[0]), "", [], UI.C_GOOD if sdone else UI.C_TEXT)
 		if StarMystery.done():
 			add_note("Mystery solved. The Heart of the Cosmos is yours.", UI.C_GOLD)
-	if not Mystery.started() and not StarMystery.started():
-		add_note("No mystery started yet. Hermit Orrin lives west of the Ancient Ruins; Astra lives on Starfall Isle.", UI.C_DIM)
+	if Regalia.started():
+		add_header("The Drowned Regalia (five waters)")
+		for line in Regalia.journal():
+			var rdone: bool = line[1]
+			add_row(("[x] " if rdone else "[ ] ") + str(line[0]), "", [], UI.C_GOOD if rdone else UI.C_TEXT)
+		if Regalia.done():
+			add_note("Mystery solved. The Regalia of the Drowned King is yours.", UI.C_GOLD)
+	if not Mystery.started() and not StarMystery.started() and not Regalia.started():
+		add_note("No mystery started yet. Hermit Orrin lives west of the Ancient Ruins; Astra lives on Starfall Isle; Maren the Tidecaller waits on the Trench Platform (a notice in the village mentions her).", UI.C_DIM)

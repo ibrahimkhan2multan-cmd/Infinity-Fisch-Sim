@@ -137,6 +137,8 @@ static func _style(id: String) -> Dictionary:
 			d.merge({"grip": Color("2a1410"), "accent": Color("ff7a3a"), "glow": Color("ff6a2a"), "reel": 0.085, "metal": Color("e0702a"), "bend": 0.1, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
 		"relic_rod":
 			d.merge({"grip": Color("1a3a3a"), "accent": Color("b9fff0"), "glow": Color("7fffe0"), "reel": 0.095, "metal": Color("9ae8d8"), "bend": 0.08, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
+		"regalia_rod":
+			d.merge({"grip": Color("2a1a3a"), "accent": Color("fff0b0"), "glow": Color("ffd86b"), "reel": 0.1, "metal": Color("f0d06a"), "bend": 0.07, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
 		"infinity_rod":
 			d.merge({"grip": Color("7a4a14"), "accent": Color("fff0b0"), "glow": Color("ffd34a"), "reel": 0.09, "metal": Color("f0c24a"), "bend": 0.09, "pattern": "gradient", "crystal": true, "gem": true, "rings": true}, true)
 		"blossom_rod":

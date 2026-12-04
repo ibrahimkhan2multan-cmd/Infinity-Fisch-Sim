@@ -562,6 +562,93 @@ func _run() -> void:
 	Game.level = lvl_p
 	Game.perks = perks_keep
 
+	print("== the Drowned Regalia")
+	var reg_keep: Dictionary = Game.flags.get("regalia", {}).duplicate(true)
+	var rods_keep: Array = Game.owned_rods.duplicate()
+	var rod_keep2: String = Game.rod
+	var hour_keep: float = Clock.hour
+	Game.flags.erase("regalia")
+	check(session.world.get_node_or_null("Maren") != null, "Maren the Tidecaller stands in the world")
+	var maren_it: Interactable = null
+	for ch in session.world.get_children():
+		if ch is Interactable and (ch as Interactable).action == "maren":
+			maren_it = ch
+	check(maren_it != null, "Maren can be spoken to")
+	session._on_interacted("maren", {})
+	await frames(6)
+	var mp: PanelBase = session.panels["mystery"]
+	check(mp.visible and _all_text(mp.content).contains("Drowned King"), "Maren tells the story of the Drowned King")
+	check(_press_first(mp.content, "Begin"), "the Begin button starts the mystery")
+	await frames(3)
+	check(Regalia.started(), "the mystery is now started")
+	mp.close_panel()
+	await frames(3)
+	# a real manual bite in arctic water brings up the Crown
+	var fc: FishingController = player.fishing
+	Regalia.chance_override = 1.0
+	fc.auto = false
+	fc.water_type = "arctic"
+	fc.cast_stats = {"luck": 1.0, "size": 0.0, "control": 0.5, "resilience": 0.3, "calm": 0.0, "depth_q": 0.5}
+	fc._set_state(FishingController.State.BITE)
+	fc.hook()
+	await frames(3)
+	check(Regalia.has_piece("crown") and fc.state == FishingController.State.IDLE, "a real bite in arctic water brings up the Frozen Crown and ends the cast")
+	fc.water_type = "arctic"
+	fc._set_state(FishingController.State.BITE)
+	fc.hook()
+	await frames(3)
+	check(fc.state == FishingController.State.REELING and Regalia.piece_count() == 1, "the second arctic bite is an ordinary fish to reel in")
+	fc.cancel()
+	await frames(3)
+	# auto fishing never hooks a piece
+	fc.auto = true
+	fc.water_type = "reef"
+	fc._set_state(FishingController.State.BITE)
+	fc.hook()
+	fc.auto = false
+	check(not Regalia.has_piece("trident"), "auto fishing does not find regalia pieces")
+	fc.cancel()
+	await frames(3)
+	Regalia.chance_override = -1.0
+	# journal lists it
+	session.open_panel("pause")
+	await frames(3)
+	check(_all_text(session.panels["pause"].content).contains("Mystery Journal"), "the Pause menu offers the Mystery Journal")
+	session.panels["pause"].close_panel()
+	session._open_mystery("journal")
+	await frames(4)
+	check(_all_text(mp.content).contains("The Drowned Regalia") and _all_text(mp.content).contains("Frozen Crown"), "the journal shows the Drowned Regalia steps")
+	mp.close_panel()
+	await frames(3)
+	# the rite: all five pieces, day then night
+	for k in Regalia.PIECES:
+		if not Regalia.has_piece(k):
+			(Game.flags["regalia"]["pieces"] as Array).append(k)
+	Clock.hour = 13.0
+	session._on_interacted("maren", {})
+	await frames(5)
+	check(_press_first(mp.content, "Begin the rite"), "with all five pieces the rite button appears")
+	await frames(3)
+	check(not Game.owned_rods.has("regalia_rod"), "in daylight the rite does nothing")
+	Clock.hour = 22.0
+	check(_press_first(mp.content, "Begin the rite"), "pressing the rite button again at night")
+	await frames(3)
+	check(Game.owned_rods.has("regalia_rod") and Game.rod == "regalia_rod" and Regalia.done(), "at night the Regalia of the Drowned King is forged and equipped")
+	var rm := RodModel.build(Data.rods["regalia_rod"], 2.4)
+	check(rm.has("mesh") and rm.has("tip"), "the new rod has its own 3D model")
+	mp.close_panel()
+	await frames(3)
+	var stat_luck: float = Game.fishing_stat("luck")
+	check(stat_luck > 30.0, "luck with the regalia rod is enormous (%d%%)" % int(stat_luck * 100.0))
+	Game.flags["regalia"] = reg_keep
+	if reg_keep.is_empty():
+		Game.flags.erase("regalia")
+	Game.owned_rods = rods_keep
+	Game.rod = rod_keep2
+	Clock.hour = hour_keep
+	Game.equipment_changed.emit()
+	session.world.pois.apply_mystery_state()
+
 	print("== boat: buy, board, sail, dock, course line")
 	Game.money = maxi(Game.money, 5000)
 	Game.flags.erase("boat")

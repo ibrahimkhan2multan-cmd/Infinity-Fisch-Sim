@@ -157,11 +157,11 @@ func from_dict(d: Dictionary) -> void:
 		owned_rods = ["twig_rod"]
 	charms_owned = _arr(d.get("charms_owned", [])).filter(func(c): return Data.charms.has(c))
 	charms_equipped = _arr(d.get("charms_equipped", [])).filter(func(c): return charms_owned.has(c))
-	if charms_equipped.size() > CharmDB.SLOTS:
-		charms_equipped = charms_equipped.slice(0, CharmDB.SLOTS)
 	rod = str(d.get("rod", "twig_rod"))
 	bait = str(d.get("bait", ""))
 	upgrades = _count_dict(d.get("upgrades"))
+	if charms_equipped.size() > charm_slots():
+		charms_equipped = charms_equipped.slice(0, charm_slots())
 	perks = _count_dict(d.get("perks"))
 	_clean_perks()
 	permits = _arr(d.get("permits", ["cove"]))
@@ -473,7 +473,7 @@ func buy_charm(id: String) -> bool:
 		return false
 	charms_owned.append(id)
 	# put it straight on if a slot is free
-	if charms_equipped.size() < CharmDB.SLOTS:
+	if charms_equipped.size() < charm_slots():
 		charms_equipped.append(id)
 	equipment_changed.emit()
 	inventory_changed.emit()
@@ -523,7 +523,7 @@ func open_chest(id: String, kind: String, total: int) -> String:
 			var cid := parts[1] if parts.size() > 1 else "clover"
 			if Data.charms.has(cid) and not charms_owned.has(cid):
 				charms_owned.append(cid)
-				if charms_equipped.size() < CharmDB.SLOTS:
+				if charms_equipped.size() < charm_slots():
 					charms_equipped.append(cid)
 				msg = "a %s!" % Data.charms[cid].name
 			else:
@@ -539,8 +539,8 @@ func equip_charm(id: String) -> String:
 		return "You do not own that charm."
 	if charms_equipped.has(id):
 		return ""
-	if charms_equipped.size() >= CharmDB.SLOTS:
-		return "All %d charm slots are full - take one off first." % CharmDB.SLOTS
+	if charms_equipped.size() >= charm_slots():
+		return "All %d charm slots are full - take one off first." % charm_slots()
 	charms_equipped.append(id)
 	equipment_changed.emit()
 	return ""
@@ -597,6 +597,11 @@ func buy_feed(qty: int) -> bool:
 
 
 # ---- Upgrades & permits -----------------------------------------------------------
+
+## Charms you can wear at once: CharmDB.SLOTS plus one per level of the Charm Belt upgrade.
+func charm_slots() -> int:
+	return CharmDB.SLOTS + upgrade_level("charm_slots")
+
 
 # ---- Perks -------------------------------------------------------------------
 

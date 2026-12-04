@@ -294,6 +294,13 @@ func release_cast() -> void:
 func hook() -> void:
 	if state != State.BITE:
 		return
+	if not auto:
+		# the Drowned Regalia mystery: a manual bite can bring up a piece instead of a fish
+		var piece := Regalia.try_hook(water_type)
+		if piece != "":
+			cancel()
+			Settings.vibrate(120)
+			return
 	var luck: float = cast_stats.get("luck", 0.0)
 	var cap := 99
 	if auto:

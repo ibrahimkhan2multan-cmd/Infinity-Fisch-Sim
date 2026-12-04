@@ -26,7 +26,7 @@ func _populate(_t: int) -> void:
 	col.add_child(UI.button("Perks  (%d points to spend)" % free if free > 0 else "Perks", func():
 		close_panel()
 		perks_requested.emit(), true, Vector2(0, 76), UI.C_GOLD if free > 0 else UI.C_ACCENT))
-	if Mystery.started() or StarMystery.started():
+	if Mystery.started() or StarMystery.started() or Regalia.started():
 		col.add_child(UI.button("Mystery Journal", func():
 			close_panel()
 			journal_requested.emit(), true, Vector2(0, 76), UI.C_GOLD))

@@ -16,7 +16,8 @@ func run(t) -> void:
 	_speed(t)
 	_buying(t)
 	_save(t)
-	t.check(_done == 5, "all upgrade sections ran to the end (%d)" % _done)
+	_belt(t)
+	t.check(_done == 6, "all upgrade sections ran to the end (%d)" % _done)
 
 
 func _data(t) -> void:
@@ -107,5 +108,36 @@ func _save(t) -> void:
 	Game.reset_new_game()
 	Game.from_dict(data)
 	t.check(Game.upgrade_level("boots") == 4 and Game.upgrade_level("backpack_xl") == 3 and Game.upgrade_level("swim_fins") == 2, "new upgrades survive a save/load round trip")
+	Game.reset_new_game()
+	_done += 1
+
+
+func _belt(t) -> void:
+	var u: DataTypes.Upgrade = Data.upgrades.get("charm_slots")
+	t.check(u != null and u.max_level == 5, "the Charm Belt upgrade exists with 5 levels")
+	Game.reset_new_game()
+	t.check(Game.charm_slots() == CharmDB.SLOTS, "3 charm slots to start (%d)" % Game.charm_slots())
+	Game.level = Game.MAX_LEVEL
+	Game.money = 100000000
+	for i in 5:
+		t.check(Game.buy_upgrade("charm_slots"), "buy Charm Belt level %d" % (i + 1))
+	t.check(Game.charm_slots() == CharmDB.SLOTS + 5, "5 belt levels -> %d slots" % Game.charm_slots())
+	t.check(not Game.buy_upgrade("charm_slots"), "the belt stops at level 5")
+	# wear that many charms for real
+	var ids := ["clover", "shell", "knot", "coin", "moonstone", "horseshoe", "pearl", "starfall"]
+	for id in ids:
+		Game.buy_charm(id)
+	t.check(Game.charms_equipped.size() == 8, "8 charms can be worn at once (%d)" % Game.charms_equipped.size())
+	t.check(Game.fishing_stat("calm") <= CharmDB.MAX_CALM, "calm stays capped even with 8 charms")
+	var d: Dictionary = Game.to_dict()
+	Game.reset_new_game()
+	Game.from_dict(d)
+	t.check(Game.charms_equipped.size() == 8 and Game.charm_slots() == 8, "8 worn charms survive a save/load")
+	# a save without the belt cuts the worn charms back to 3
+	var d2: Dictionary = d.duplicate(true)
+	d2["upgrades"] = {}
+	Game.reset_new_game()
+	Game.from_dict(d2)
+	t.check(Game.charms_equipped.size() == 3, "without the belt only 3 worn charms are kept on load (%d)" % Game.charms_equipped.size())
 	Game.reset_new_game()
 	_done += 1

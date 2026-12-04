@@ -118,7 +118,7 @@ func _gear() -> void:
 		add_row(r.name + ("  (equipped)" if equipped else ""),
 			"Luck %+d%% · Lure x%.2f · Control %d%% · Range %dm" % [int(r.luck * 100.0), r.lure, int(r.control * 100.0), int(r.cast_range)],
 			[["Equip", func(): Game.equip_rod(id), not equipped]])
-	add_header("Charms  %d / %d equipped" % [Game.charms_equipped.size(), CharmDB.SLOTS])
+	add_header("Charms  %d / %d equipped" % [Game.charms_equipped.size(), Game.charm_slots()])
 	if Game.charms_owned.is_empty():
 		add_note("No charms yet. The Tackle Shop sells luck and calm charms.")
 	else:

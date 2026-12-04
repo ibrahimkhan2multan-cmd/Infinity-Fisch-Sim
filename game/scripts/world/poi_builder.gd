@@ -41,6 +41,7 @@ func build(p_world: Node3D, p_village: VillageBuilder) -> void:
 	apply_chest_state()
 	_mystery()
 	_star_mystery()
+	_regalia_mystery()
 	apply_mystery_state()
 	var cb := func(): apply_mystery_state()
 	Game.items_changed.connect(cb)
@@ -553,6 +554,7 @@ func apply_mystery_state() -> void:
 	if _hermit_it == null:
 		return
 	_apply_star_state()
+	_apply_regalia_state()
 	for k in _stones:
 		var n: Node3D = _stones[k]
 		var held := Mystery.has_key(k)
@@ -671,6 +673,47 @@ func _star_mystery() -> void:
 		_star_gems.append(gem)
 	# the Heart of the Cosmos chest appears on the dais once the altar opens
 	_chest("star_vault", tp + StarMystery.CHEST_OFFSET, "relic", "star_vault", "Take the Heart of the Cosmos")
+
+
+# ---- the Drowned Regalia (see Regalia) -----------------------------------------------------------
+
+var _maren_it: Interactable
+var _maren_beam: MeshInstance3D
+
+
+func _regalia_mystery() -> void:
+	var mp := _pos(Regalia.maren_pos())
+	var maren := village._npc("Maren", "Tidecaller", mp, 0.6, Color("1f6f7a"), Color("1a3a4a"), Color("ffd86b"), "hood")
+	maren.name = "Maren"
+	_maren_it = Interactable.new().setup("Speak with Maren", "maren", 3.4, {})
+	_maren_it.position = mp + Vector3(0, 1.0, 0)
+	world.add_child(_maren_it)
+	# a pale golden beam so she can be found on the platform until the rod is forged
+	_maren_beam = MeshInstance3D.new()
+	var bcm := CylinderMesh.new()
+	bcm.top_radius = 0.2
+	bcm.bottom_radius = 0.8
+	bcm.height = 40.0
+	bcm.radial_segments = 10
+	var bmat := StandardMaterial3D.new()
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bmat.albedo_color = Color(1.0, 0.85, 0.4, 0.26)
+	bcm.material = bmat
+	_maren_beam.mesh = bcm
+	_maren_beam.position = mp + Vector3(0, 20.0, 0)
+	_maren_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_maren_beam.visibility_range_end = 300.0
+	world.add_child(_maren_beam)
+	# the notice in Driftwood Village that tells you where to start
+	_sign("Seeking the Drowned King's regalia?  Ask Maren, Trench Platform (ferry)", _pos(Regalia.NOTICE_POS), 0.4, 0.5)
+
+
+func _apply_regalia_state() -> void:
+	if _maren_beam != null:
+		_maren_beam.visible = not Regalia.done()
 
 
 func _apply_star_state() -> void:

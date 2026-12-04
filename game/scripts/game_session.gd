@@ -184,6 +184,7 @@ func _on_interacted(action: String, data: Dictionary) -> void:
 		"hermit": _open_mystery("hermit")
 		"star_stone": _open_mystery("star_stone", str(data.get("id", "")))
 		"astra": _open_mystery("astra")
+		"maren": _open_mystery("maren")
 		"altar": _open_mystery("altar")
 		"star_vault":
 			var tc := StarMystery.claim_reward()

@@ -44,7 +44,9 @@ static func build_rods() -> Dictionary:
 		rod.color = Color(r[10])
 		rod.desc = r[11]
 		out[rod.id] = rod
-	out["relic_rod"] = _relic_rod(out)
+	var shop := out.duplicate()   # only the rods that are sold; the secret rods are measured against these
+	out["relic_rod"] = _relic_rod(shop)
+	out["regalia_rod"] = _regalia_rod(shop)
 	return out
 
 
@@ -56,6 +58,25 @@ const MAX_CAST_RANGE := 48.0
 ## The secret reward of the island mystery: 200 % better (3x) than the best rod in the shops.
 ## Luck, lure and size are exactly 3x; control, resilience and range are capped by what the
 ## game can use (a reel bar bigger than the track or a 100 % loss shield makes no sense).
+## The secret reward of the third mystery: 500 % better (6x) than the best rod in the shops.
+static func _regalia_rod(shop: Dictionary) -> DataTypes.Rod:
+	var rod := _relic_rod(shop)
+	var base := rod.luck / 3.0
+	var lure := rod.lure / 3.0
+	var size := rod.size_bonus / 3.0
+	rod.id = "regalia_rod"
+	rod.name = "Regalia of the Drowned King"
+	rod.price = 99999999
+	rod.luck = base * 6.0
+	rod.lure = lure * 6.0
+	rod.size_bonus = size * 6.0
+	rod.control = 0.98
+	rod.resilience = 1.0
+	rod.color = Color("ffd86b")
+	rod.desc = "Forged from the five pieces of the Drowned King's regalia. 6x the luck, lure and size of the best rod you can buy."
+	return rod
+
+
 static func _relic_rod(shop: Dictionary) -> DataTypes.Rod:
 	var best_luck := 0.0
 	var best_lure := 0.0

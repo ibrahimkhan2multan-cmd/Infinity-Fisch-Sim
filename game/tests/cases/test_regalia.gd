@@ -36,11 +36,11 @@ func _data(t) -> void:
 		t.check(not Data.fish_for_water(w).is_empty(), "%s water has fish (so it can be cast into)" % w)
 		t.check(Regalia.WATER_NAMES.has(w), "water %s has a display name" % w)
 	t.check(waters.size() == 5, "the five pieces lie in five different waters")
-	t.check(Regalia.HOOK_CHANCE > 0.05 and Regalia.HOOK_CHANCE < 0.3, "a sensible hook chance (%.2f)" % Regalia.HOOK_CHANCE)
+	t.check(is_equal_approx(Regalia.HOOK_CHANCE, 0.40), "each bite in the right water has a 40%% chance (%.2f)" % Regalia.HOOK_CHANCE)
 	_fresh()
 	t.check(not Regalia.started() and Regalia.piece_count() == 0 and not Regalia.done(), "a new game has not started it")
 	var lines := Regalia.journal()
-	t.check(lines.size() == 7, "journal has meet + 5 pieces + forge (%d lines)" % lines.size())
+	t.check(lines.size() == 7, "journal has meet + 5 pieces + forge before the mystery starts (%d lines)" % lines.size())
 	_done += 1
 
 
@@ -116,17 +116,66 @@ func _hooks(t) -> void:
 	var hits := 0
 	for i in 4000:
 		(Game.flags["regalia"]["pieces"] as Array).clear()
+		(Game.flags["regalia"]["miss"] as Dictionary).clear()
 		if Regalia.try_hook("reef", rng) != "":
 			hits += 1
 	var rate := float(hits) / 4000.0
 	t.check(absf(rate - Regalia.HOOK_CHANCE) < 0.03, "the real hook rate is about %.0f%% (%.1f%%)" % [Regalia.HOOK_CHANCE * 100.0, rate * 100.0])
 	Regalia.chance_override = -1.0
+	# bad-luck protection: every missed bite raises the next chance, a piece is guaranteed by the 5th
+	_fresh()
+	Regalia.begin()
+	t.check(is_equal_approx(Regalia.chance_for("crown"), Regalia.HOOK_CHANCE) and Regalia.misses("crown") == 0, "the first bite has the base chance")
+	t.check(is_equal_approx(Regalia.chance_for("crown"), 0.40), "the first bite is a 40%% chance")
+	var worst := 0
+	for trial in 3000:
+		(Game.flags["regalia"]["pieces"] as Array).clear()
+		(Game.flags["regalia"]["miss"] as Dictionary).clear()
+		var bites := 0
+		while Regalia.try_hook("arctic", rng) == "":
+			bites += 1
+			if bites > 50:
+				break
+		worst = maxi(worst, bites + 1)
+	t.check(worst <= 5, "a piece comes up within 5 bites at the latest, 3000 simulated hunts (worst %d)" % worst)
+	# misses are counted per piece and only in the right water
+	_fresh()
+	Regalia.begin()
+	rng.seed = 123
+	Regalia.chance_override = -1.0
+	for i in 5:
+		Regalia.try_hook("shore", rng)
+		Regalia.try_hook("lake", rng)
+	t.check(Regalia.misses("crown") == 0 and Regalia.misses("pearl") == 0, "bites in other waters do not count")
+	Game.flags["regalia"]["miss"]["pearl"] = 2
+	t.check(is_equal_approx(Regalia.chance_for("pearl"), 0.40 + 2 * Regalia.MISS_BONUS), "2 missed bites -> chance %.0f%%" % (Regalia.chance_for("pearl") * 100.0))
+	t.check(Regalia.miss_text("pearl").contains("2 bites") and Regalia.miss_text("crown") == "", "the journal text shows the bite count")
+	Regalia.chance_override = 1.0
+	Regalia.try_hook("deep", rng)
+	t.check(Regalia.misses("pearl") == 0 and Regalia.has_piece("pearl"), "finding the piece clears its counter")
+	Regalia.chance_override = -1.0
+	# a save made before the protection existed still loads
+	_fresh()
+	Game.flags["regalia"] = {"started": true, "pieces": ["crown"], "done": false}
+	t.check(Regalia.misses("pearl") == 0 and Regalia.has_piece("crown"), "an older regalia save without the miss counter still works")
 	# done state stops hooks
 	_fresh()
 	Regalia.begin()
 	Game.flags["regalia"]["done"] = true
 	Regalia.chance_override = 1.0
 	t.check(Regalia.try_hook("deep", rng) == "", "nothing is hooked once the rod is forged")
+	Regalia.chance_override = -1.0
+	# the journal counts the bites that were rolled
+	_fresh()
+	Regalia.begin()
+	t.check(Regalia.tries() == 0, "no bites rolled yet")
+	Regalia.chance_override = 0.0
+	for i in 7:
+		Regalia.try_hook("arctic", rng)
+	Regalia.try_hook("shore", rng)   # wrong water: not counted
+	t.check(Regalia.tries() == 7, "7 bites in the right water were counted (%d)" % Regalia.tries())
+	var jl: Array = Regalia.journal()
+	t.check(str(jl[jl.size() - 1][0]).contains("Bites in the right waters so far: 7"), "the journal shows the bite counter")
 	Regalia.chance_override = -1.0
 	_fresh()
 	_done += 1
@@ -139,25 +188,16 @@ func _rite(t) -> void:
 	t.check(not Regalia.forge()["ok"] and not Game.owned_rods.has("regalia_rod"), "cannot forge without the pieces")
 	for k in Regalia.PIECES:
 		(Game.flags["regalia"]["pieces"] as Array).append(k)
-	Clock.hour = 13.0
-	var r := Regalia.forge()
-	t.check(not r["ok"] and str(r["text"]).contains("moon") and not Game.owned_rods.has("regalia_rod"), "the rite refuses in daylight")
-	Clock.hour = 19.0
-	t.check(not Regalia.forge()["ok"], "19:00 is still too early")
-	Clock.hour = 5.7
-	t.check(not Regalia.forge()["ok"], "05:42 is too late")
-	Clock.hour = 22.0
-	var r2 := Regalia.forge()
-	t.check(r2["ok"] and Game.owned_rods.has("regalia_rod") and Game.rod == "regalia_rod" and Regalia.done(), "at night the rite forges the rod and equips it")
-	t.check(Regalia.forge()["ok"] and Game.owned_rods.count("regalia_rod") == 1, "forging twice does not give a second rod")
-	Clock.hour = 12.0
-	# midnight counts too
-	_fresh()
-	Regalia.begin()
-	for k in Regalia.PIECES:
-		(Game.flags["regalia"]["pieces"] as Array).append(k)
-	Clock.hour = 0.5
-	t.check(Regalia.forge()["ok"], "just after midnight works")
+	# there is no night rule: any time of day works
+	for h in [0.5, 6.0, 13.0, 19.0, 22.0]:
+		_fresh()
+		Regalia.begin()
+		for k in Regalia.PIECES:
+			(Game.flags["regalia"]["pieces"] as Array).append(k)
+		Clock.hour = h
+		var r := Regalia.forge()
+		t.check(r["ok"] and Game.owned_rods.has("regalia_rod") and Game.rod == "regalia_rod" and Regalia.done(), "at %.1f o'clock the rite forges and equips the rod" % h)
+		t.check(Regalia.forge()["ok"] and Game.owned_rods.count("regalia_rod") == 1, "forging twice does not give a second rod")
 	Clock.hour = 12.0
 	_fresh()
 	_done += 1

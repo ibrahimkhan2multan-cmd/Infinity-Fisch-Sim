@@ -192,23 +192,23 @@ func _maren() -> void:
 		add_row("Accept the mystery", "Adds the Drowned Regalia to your Mystery Journal (Pause menu).",
 			[["Begin", func():
 				Regalia.begin()
-				_say("Every manual bite in the right water can now bring up a piece.", true), true, UI.C_GOOD]])
+				_say("Every bite in the right water can now bring up a piece (40% each, and every miss raises the next chance).", true), true, UI.C_GOOD]])
 		_result_note()
 		return
 	if Regalia.done():
 		add_note("\"The regalia sings in your hands. Fish well, friend.\"", UI.C_GOOD)
 		return
-	add_note("\"You hold %d of 5 pieces. Cast a line in the right water and sooner or later the sea gives it back. Auto fishing never finds them - cast by hand.\"" % Regalia.piece_count(), UI.C_TEXT)
+	add_note("\"You hold %d of 5 pieces. Cast a line in the right water: each bite has a 40% chance to bring one up, rising with every miss until it comes. Auto fishing works too.\"" % Regalia.piece_count(), UI.C_TEXT)
 	for k in Regalia.PIECES:
 		if Regalia.has_piece(k):
 			add_row(str(Regalia.NAMES[k]), "found", [], UI.C_GOOD)
 		else:
-			add_row(str(Regalia.NAMES[k]), str(Regalia.RIDDLES[k]), [], UI.C_TEXT)
+			add_row(str(Regalia.NAMES[k]), str(Regalia.RIDDLES[k]) + Regalia.miss_text(k), [], UI.C_TEXT)
 	_result_note()
 	if Regalia.all_pieces():
-		add_note("\"All five! The rite needs a low tide: come when the moon is up, after half past seven in the evening.\"", UI.C_GOLD)
-		add_row("Forge the rod", "Works only at night (19:30 - 5:30).",
-			[["Begin the rite", func():
+		add_note("\"All five! Give them to me.\"", UI.C_GOLD)
+		add_row("Forge the rod", "Melts the five pieces into the Regalia of the Drowned King.",
+			[["Forge it", func():
 				var r := Regalia.forge()
 				_say(str(r["text"]), bool(r["ok"])), true, UI.C_GOLD]])
 

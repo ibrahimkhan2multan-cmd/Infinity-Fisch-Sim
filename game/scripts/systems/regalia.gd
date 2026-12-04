@@ -6,10 +6,9 @@ extends RefCounted
 ##  1. Maren the Tidecaller (on the Trench Platform, far south-west; a notice in Driftwood
 ##     Village points to her) tells you that the Drowned King's regalia was scattered into five
 ##     waters. Her riddle for each piece names the water, not the island.
-##  2. FISH for them: once you have met Maren, every manual bite in the right water has a
-##     HOOK_CHANCE to bring up that piece instead of a fish (auto fishing never does).
-##  3. With all five pieces, Maren can forge them into the rod. The rite only works at night
-##     (after 19:30, before 5:30): "the tide must be low".
+##  2. FISH for them: once you have met Maren, every bite in the right water (manual or auto)
+##     has a HOOK_CHANCE to bring up that piece instead of a fish.
+##  3. With all five pieces, Maren forges them into the rod, at any time of day.
 ##
 ## State lives in Game.flags["regalia"] so it is saved with the game.
 
@@ -29,14 +28,13 @@ const RIDDLES := {
 }
 const REWARD_ROD := "regalia_rod"
 
-## Chance that a manual bite in the right water brings up a missing piece.
-const HOOK_CHANCE := 0.12
+## Chance that a bite in the right water brings up a missing piece: 40 %. Every bite in that
+## water that did not bring it up adds MISS_BONUS, so a piece is guaranteed by the 5th bite
+## (40, 55, 70, 85, 100 %).
+const HOOK_CHANCE := 0.40
+const MISS_BONUS := 0.15
 ## Tests can force the chance (-1 = use HOOK_CHANCE).
 static var chance_override := -1.0
-
-const NIGHT_START := 19.5
-const NIGHT_END := 5.5
-
 
 ## Maren stands in the middle of the Trench Platform, on the side away from the pier.
 static func maren_pos() -> Vector2:
@@ -51,9 +49,21 @@ const NOTICE_POS := Vector2(-33, 94)
 static func _s() -> Dictionary:
 	var m: Dictionary = Game.flags.get("regalia", {})
 	if m.is_empty():
-		m = {"started": false, "pieces": [], "done": false}
+		m = {"started": false, "pieces": [], "done": false, "miss": {}}
 		Game.flags["regalia"] = m
+	if not (m.get("miss") is Dictionary):
+		m["miss"] = {}   # a save made before the bad-luck protection existed
 	return m
+
+
+## Bites in the piece's water that did not bring it up since the last one.
+static func misses(k: String) -> int:
+	return int((_s()["miss"] as Dictionary).get(k, 0))
+
+
+## The chance the next bite in that piece's water brings it up.
+static func chance_for(k: String) -> float:
+	return minf(1.0, HOOK_CHANCE + MISS_BONUS * float(misses(k)))
 
 
 static func started() -> bool:
@@ -82,12 +92,13 @@ static func done() -> bool:
 	return bool(_s()["done"])
 
 
-static func is_night_now() -> bool:
-	var h: float = Clock.hour
-	return h >= NIGHT_START or h < NIGHT_END
+## How many bites in the right water have been rolled for pieces (shown in the journal so you
+## can see the mystery is really working).
+static func tries() -> int:
+	return int(_s().get("tries", 0))
 
 
-## Called for every manual bite. Returns the id of the piece brought up ("" = a normal fish).
+## Called for every bite (manual or auto). Returns the id of the piece brought up ("" = a normal fish).
 static func try_hook(water: String, rng: RandomNumberGenerator = null) -> String:
 	if not started() or done():
 		return ""
@@ -97,16 +108,19 @@ static func try_hook(water: String, rng: RandomNumberGenerator = null) -> String
 			open.append(k)
 	if open.is_empty():
 		return ""
-	var chance := HOOK_CHANCE if chance_override < 0.0 else chance_override
+	var k: String = open[0]
+	_s()["tries"] = tries() + 1
+	var chance := chance_for(k) if chance_override < 0.0 else chance_override
 	var r := rng.randf() if rng else randf()
 	if r >= chance:
+		(_s()["miss"] as Dictionary)[k] = misses(k) + 1
 		return ""
-	var k: String = open[0]
+	(_s()["miss"] as Dictionary).erase(k)
 	(_s()["pieces"] as Array).append(k)
 	Sfx.play("coin")
 	var msg := "Something heavy on the line... the %s!" % NAMES[k]
 	if all_pieces():
-		msg += " You hold all five pieces - bring them to Maren, and come at night."
+		msg += " You hold all five pieces - bring them to Maren on the Trench Platform."
 	Game.notify.emit(msg, "rare")
 	Game.items_changed.emit()
 	return k
@@ -120,8 +134,6 @@ static func forge() -> Dictionary:
 		return {"ok": true, "text": "The rod has already been forged."}
 	if not all_pieces():
 		return {"ok": false, "text": "You still need %d more pieces of the regalia." % (PIECES.size() - piece_count())}
-	if not is_night_now():
-		return {"ok": false, "text": "The tide is too high. Come back when the moon is up (after 19:30), and the rite will work."}
 	_s()["done"] = true
 	if not Game.owned_rods.has(REWARD_ROD):
 		Game.owned_rods.append(REWARD_ROD)
@@ -134,6 +146,14 @@ static func forge() -> Dictionary:
 	return {"ok": true, "text": msg}
 
 
+## " (3 bites in that water so far, next chance 36%)" or "" when none yet.
+static func miss_text(k: String) -> String:
+	var m := misses(k)
+	if m <= 0:
+		return ""
+	return " (%d bite%s in that water so far without it, the next one has a %d%% chance)" % [m, "" if m == 1 else "s", int(round(chance_for(k) * 100.0))]
+
+
 static func world_points() -> Array:
 	return [maren_pos(), NOTICE_POS]
 
@@ -143,6 +163,8 @@ static func journal() -> Array:
 	var out: Array = []
 	out.append(["Meet Maren the Tidecaller on the Trench Platform (ferry from the village, far south-west).", started()])
 	for k in PIECES:
-		out.append(["%s: %s" % [NAMES[k], ("found" if has_piece(k) else "fish for it. " + RIDDLES[k])], has_piece(k)])
-	out.append(["Bring all five pieces to Maren, at night, for the forging rite.", done()])
+		out.append(["%s: %s" % [NAMES[k], ("found" if has_piece(k) else "fish for it. " + RIDDLES[k] + miss_text(k))], has_piece(k)])
+	out.append(["Bring all five pieces to Maren for the forging rite.", done()])
+	if started() and not done():
+		out.append(["Bites in the right waters so far: %d (each has a %d%% chance to bring up a missing piece)." % [tries(), int(HOOK_CHANCE * 100.0)], false])
 	return out

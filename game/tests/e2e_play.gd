@@ -600,16 +600,23 @@ func _run() -> void:
 	check(fc.state == FishingController.State.REELING and Regalia.piece_count() == 1, "the second arctic bite is an ordinary fish to reel in")
 	fc.cancel()
 	await frames(3)
-	# auto fishing never hooks a piece
+	# auto fishing finds pieces too
 	fc.auto = true
 	fc.water_type = "reef"
 	fc._set_state(FishingController.State.BITE)
 	fc.hook()
 	fc.auto = false
-	check(not Regalia.has_piece("trident"), "auto fishing does not find regalia pieces")
+	check(Regalia.has_piece("trident"), "auto fishing also brings up regalia pieces")
 	fc.cancel()
 	await frames(3)
 	Regalia.chance_override = -1.0
+	# bad-luck protection through the real hook: after 4 missed bites the next one is certain
+	(Game.flags["regalia"]["miss"] as Dictionary)["seal"] = 4
+	fc.water_type = "ember"
+	fc._set_state(FishingController.State.BITE)
+	fc.hook()
+	await frames(3)
+	check(Regalia.has_piece("seal") and Regalia.misses("seal") == 0, "after 4 missed bites the 5th is guaranteed (real hook)")
 	# journal lists it
 	session.open_panel("pause")
 	await frames(3)
@@ -627,13 +634,9 @@ func _run() -> void:
 	Clock.hour = 13.0
 	session._on_interacted("maren", {})
 	await frames(5)
-	check(_press_first(mp.content, "Begin the rite"), "with all five pieces the rite button appears")
+	check(_press_first(mp.content, "Forge it"), "with all five pieces the forge button appears")
 	await frames(3)
-	check(not Game.owned_rods.has("regalia_rod"), "in daylight the rite does nothing")
-	Clock.hour = 22.0
-	check(_press_first(mp.content, "Begin the rite"), "pressing the rite button again at night")
-	await frames(3)
-	check(Game.owned_rods.has("regalia_rod") and Game.rod == "regalia_rod" and Regalia.done(), "at night the Regalia of the Drowned King is forged and equipped")
+	check(Game.owned_rods.has("regalia_rod") and Game.rod == "regalia_rod" and Regalia.done(), "the Regalia of the Drowned King is forged and equipped in daylight, no night needed")
 	var rm := RodModel.build(Data.rods["regalia_rod"], 2.4)
 	check(rm.has("mesh") and rm.has("tip"), "the new rod has its own 3D model")
 	mp.close_panel()

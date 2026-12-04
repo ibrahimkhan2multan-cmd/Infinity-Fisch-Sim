@@ -13,9 +13,9 @@ const MUTATIONS := {
 }
 
 
-## Highest rarity (0 common .. 4 legendary) that AUTO fishing can bring up. It grows with
-## total luck (rod + bait + charms + buffs), so a starter rod can only auto-catch
-## common and uncommon fish, and legends need a top rod with strong luck.
+## Highest rarity that AUTO fishing can bring up. It grows with total luck (rod + bait +
+## charms + buffs) up to Legendary, so a starter rod can only auto-catch common and uncommon
+## fish; Mythic and beyond need a rod that is itself strong enough (AUTO_ROD_TIERS).
 const AUTO_LUCK_PER_TIER := 0.55
 const AUTO_LUCK_FACTOR := 0.8   ## auto fishing uses 80 % of your luck
 
@@ -25,8 +25,25 @@ const PITY_LEGENDARY := 25.0
 const PITY_MYTHIC := 40.0
 
 
+## A rod strong enough for Mythic or better lets auto fishing bring those up too:
+## [minimum luck of the rod itself, highest rarity auto fishing can then catch].
+## (Blossom rod -> Mythic, Starlance -> Celestial, Nova -> Divine, Cosmos Weaver / relic -> Cosmic.)
+const AUTO_ROD_TIERS := [[3.0, 5], [4.1, 6], [4.8, 7], [5.6, 8]]
+
+
+## Luck alone takes auto fishing up to Legendary (this is the old rule).
 static func auto_rarity_cap(luck: float) -> int:
 	return clampi(1 + int(maxf(0.0, luck) / AUTO_LUCK_PER_TIER), 1, 4)
+
+
+## The cap auto fishing really uses: the luck rule above, or higher when the rod itself is
+## good enough for Mythic and beyond.
+static func auto_rarity_cap_for(total_luck: float, rod_luck: float) -> int:
+	var cap := auto_rarity_cap(total_luck)
+	for tier in AUTO_ROD_TIERS:
+		if rod_luck >= float(tier[0]) - 0.0001:
+			cap = maxi(cap, int(tier[1]))
+	return cap
 
 
 static func is_night(hour: float) -> bool:

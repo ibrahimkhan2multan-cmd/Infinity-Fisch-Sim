@@ -21,6 +21,12 @@ static func build() -> Dictionary:
 		["starfall", "Starfall Pendant", 9000, 16, 0.65, 0.00, 4, "ff9dd8", "A fallen star. Legendary fish notice you."],
 		["tooth", "Leviathan Tooth", 10000, 17, 0.00, 0.36, 4, "e8e2d2", "Taken from something huge. Even monsters slow down for it."],
 		["infinity", "Infinity Charm", 30000, 22, 0.80, 0.25, 5, "ffe066", "Luck without end and a calm sea. A golden charm."],
+		# Late-game charms (Blossom / Crystal / Starfall era). All below the secret Heart of the Cosmos.
+		["petal", "Petal Talisman", 90000, 26, 1.00, 0.10, 5, "ffb3d1", "Blessed at the Blossom shrine. Mythic fish drift towards you."],
+		["prism_eye", "Eye of the Prism", 160000, 29, 0.00, 0.38, 6, "9fe8ff", "Sees every move the fish makes. They slow to a crawl."],
+		["astral", "Astral Compass", 280000, 32, 1.40, 0.15, 6, "b0c4ff", "Points to the rarest water under the stars."],
+		["nova", "Nova Core", 450000, 35, 1.70, 0.20, 7, "ffd27a", "A tiny star, still burning. Enormous luck."],
+		["eternity", "Eternity Knot", 750000, 38, 1.90, 0.30, 7, "e6d2ff", "A knot with no end. The best charm money can buy."],
 		# Secret reward of the Starfall mystery: the best charm in the game (not sold anywhere).
 		["cosmos", "Heart of the Cosmos", 0, 1, 2.00, 0.40, 8, "c9a8ff", "A star that chose you. The best charm there is: huge luck and a very calm sea."],
 	]

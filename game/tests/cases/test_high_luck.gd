@@ -17,7 +17,9 @@ func run(t) -> void:
 	_rolls(t)
 	_clock(t)
 	_below(t)
-	t.check(_done == 5, "all high-luck sections ran to the end (%d)" % _done)
+	_auto(t)
+	_charms(t)
+	t.check(_done == 7, "all high-luck sections ran to the end (%d)" % _done)
 
 
 func _shares(t) -> void:
@@ -124,3 +126,61 @@ func _has_tier(water: String, r: int) -> bool:
 		if sp.rarity == r:
 			return true
 	return false
+
+
+func _auto(t) -> void:
+	# luck alone still stops at Legendary...
+	t.check(FishLogic.auto_rarity_cap_for(30.0, 0.5) == 4, "lots of luck from charms alone: auto stops at Legendary")
+	# ...but a rod good enough for Mythic and beyond lifts the cap
+	var want := {"infinity_rod": 4, "blossom_rod": 5, "prism_rod": 5, "starlance_rod": 6, "nova_rod": 7, "cosmos_rod": 8, "relic_rod": 8, "twig_rod": 1}
+	for id in want:
+		var rod: DataTypes.Rod = Data.rods[id]
+		var cap := FishLogic.auto_rarity_cap_for(rod.luck, rod.luck)
+		t.check(cap == int(want[id]), "auto fishing with the %s reaches tier %d (got %d)" % [rod.name, int(want[id]), cap])
+	# and the fish really do come up in auto mode with such a rod
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var blossom: DataTypes.Rod = Data.rods["blossom_rod"]
+	var luck: float = (blossom.luck + 1.0) * FishLogic.AUTO_LUCK_FACTOR
+	var cap2 := FishLogic.auto_rarity_cap_for(blossom.luck + 1.0, blossom.luck)
+	var myth := 0
+	for i in 3000:
+		var sp := FishLogic.pick_species("starfall", luck, 12.0, "clear", rng, 0.5, cap2)
+		t.check(sp.rarity <= 5, "a Blossom rod never auto-catches above Mythic")
+		if sp.rarity == 5:
+			myth += 1
+	t.check(myth > 15, "auto fishing with a Blossom rod catches Mythics (%d in 3000)" % myth)
+	var cosmos: DataTypes.Rod = Data.rods["cosmos_rod"]
+	var capc := FishLogic.auto_rarity_cap_for(cosmos.luck + 8.0, cosmos.luck)
+	var top := 0
+	for i in 6000:
+		if FishLogic.pick_species("starfall", (cosmos.luck + 8.0) * FishLogic.AUTO_LUCK_FACTOR, 12.0, "clear", rng, 0.5, capc).rarity >= 6:
+			top += 1
+	t.check(top > 20, "auto fishing with the Cosmos Weaver brings up Celestial or better (%d in 6000)" % top)
+	_done += 1
+
+
+func _charms(t) -> void:
+	var cosmos: DataTypes.Charm = Data.charms["cosmos"]
+	var prev_luck := 0.8
+	for id in ["petal", "astral", "nova", "eternity"]:
+		var c: DataTypes.Charm = Data.charms.get(id)
+		t.check(c != null and not c.secret and c.price > 0, "charm %s is a shop charm" % id)
+		if c == null:
+			continue
+		t.check(c.luck > prev_luck, "%s has more luck (%.2f) than the charm before" % [id, c.luck])
+		t.check(c.luck < cosmos.luck and c.calm <= cosmos.calm, "%s is still weaker than the secret Heart of the Cosmos" % id)
+		t.check(c.level_req >= 26 and c.level_req <= Game.MAX_LEVEL, "%s needs a late-game level" % id)
+		prev_luck = c.luck
+	var eye: DataTypes.Charm = Data.charms["prism_eye"]
+	t.check(eye.calm > Data.charms["tooth"].calm and eye.calm < cosmos.calm, "the Eye of the Prism is the best shop calm charm")
+	# can actually be bought and worn
+	Game.reset_new_game()
+	Game.level = Game.MAX_LEVEL
+	Game.money = 5000000
+	for id in ["nova", "eternity", "prism_eye"]:
+		t.check(Game.buy_charm(id), "buy %s" % id)
+	t.check(Game.charms_equipped.size() == 3 and Game.charm_total("luck") > 3.5, "three late charms stack luck (%.2f)" % Game.charm_total("luck"))
+	t.check(is_equal_approx(Game.fishing_stat("calm"), CharmDB.MAX_CALM), "calm is still capped at %d%%" % int(CharmDB.MAX_CALM * 100.0))
+	Game.reset_new_game()
+	_done += 1

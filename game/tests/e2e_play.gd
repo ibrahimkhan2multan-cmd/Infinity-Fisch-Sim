@@ -250,7 +250,7 @@ func _run() -> void:
 		waited += 1
 	Engine.time_scale = 1.0
 	check(auto_rarities.size() >= 1, "auto fishing catches fish by itself (%d catches, %d frames)" % [auto_rarities.size(), waited])
-	var cap := FishLogic.auto_rarity_cap(Game.fishing_stat("luck"))
+	var cap := FishLogic.auto_rarity_cap_for(Game.fishing_stat("luck"), Game.rod_data().luck)
 	var over := auto_rarities.filter(func(r): return r > cap)
 	check(over.is_empty(), "auto catches never exceed the rarity cap %d: %s" % [cap, str(auto_rarities)])
 	check(Game.fish.size() >= 1, "auto-caught fish land in the backpack")

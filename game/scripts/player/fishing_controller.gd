@@ -220,7 +220,7 @@ func set_auto(on: bool) -> bool:
 		return false
 	auto = true
 	_auto_wait = 0.6
-	var cap := FishLogic.auto_rarity_cap(Game.fishing_stat("luck"))
+	var cap := FishLogic.auto_rarity_cap_for(Game.fishing_stat("luck"), Game.rod_data().luck)
 	_say("Auto fishing ON - catches up to %s with your rod and luck. Move or tap again to stop." % Util.rarity_name(cap), "good")
 	return true
 
@@ -297,7 +297,7 @@ func hook() -> void:
 	var luck: float = cast_stats.get("luck", 0.0)
 	var cap := 99
 	if auto:
-		cap = FishLogic.auto_rarity_cap(luck)
+		cap = FishLogic.auto_rarity_cap_for(luck, Game.rod_data().luck)
 		luck *= FishLogic.AUTO_LUCK_FACTOR
 	var f := FishLogic.roll_catch(water_type, luck, cast_stats.get("size", 0.0), Clock.hour, Clock.weather, null,
 		cast_stats.get("depth_q", -1.0), cap, Game.pity() if not auto else Vector2.ZERO, Game.perk_bonus("mutation_strain"))

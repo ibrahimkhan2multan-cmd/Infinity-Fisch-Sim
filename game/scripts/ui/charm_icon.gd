@@ -109,5 +109,33 @@ func _draw() -> void:
 			for k in 8:
 				var a6 := TAU * (k + 0.5) / 8.0
 				draw_circle(c + Vector2(cos(a6), sin(a6)) * u * 1.3, 1.8, hi)
+		"petal":
+			for k in 5:
+				var a7 := TAU * k / 5.0 - PI * 0.5
+				draw_circle(c + Vector2(cos(a7), sin(a7)) * u * 0.5, u * 0.38, tint)
+			draw_circle(c, u * 0.26, hi)
+		"prism_eye":
+			var dm := PackedVector2Array([c + Vector2(0, -u), c + Vector2(u * 0.8, 0), c + Vector2(0, u), c + Vector2(-u * 0.8, 0)])
+			draw_colored_polygon(dm, tint)
+			draw_circle(c, u * 0.38, lo)
+			draw_circle(c, u * 0.2, Color.WHITE)
+		"astral":
+			draw_arc(c, u * 0.95, 0.0, TAU, 32, tint, 3.0, true)
+			var cp := PackedVector2Array()
+			for k in 8:
+				var a8 := TAU * k / 8.0 - PI * 0.5
+				cp.append(c + Vector2(cos(a8), sin(a8)) * u * (0.85 if k % 2 == 0 else 0.2))
+			draw_colored_polygon(cp, hi)
+			draw_circle(c, u * 0.1, lo)
+		"nova":
+			for k in 12:
+				var a9 := TAU * k / 12.0
+				draw_line(c + Vector2(cos(a9), sin(a9)) * u * 0.45, c + Vector2(cos(a9), sin(a9)) * u * (1.05 if k % 2 == 0 else 0.75), tint, 3.0, true)
+			draw_circle(c, u * 0.42, tint)
+			draw_circle(c, u * 0.22, Color.WHITE)
+		"eternity":
+			draw_arc(c + Vector2(-u * 0.42, 0), u * 0.46, 0.0, TAU, 28, tint, 5.0, true)
+			draw_arc(c + Vector2(u * 0.42, 0), u * 0.46, 0.0, TAU, 28, hi, 5.0, true)
+			draw_circle(c, u * 0.12, Color.WHITE)
 		_:
 			draw_circle(c, u * 0.6, tint)

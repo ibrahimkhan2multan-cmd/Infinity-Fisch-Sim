@@ -6,6 +6,7 @@ signal settings_requested
 signal menu_requested
 signal journal_requested
 signal perks_requested
+signal rebirth_requested
 
 
 func _init() -> void:
@@ -26,6 +27,10 @@ func _populate(_t: int) -> void:
 	col.add_child(UI.button("Perks  (%d points to spend)" % free if free > 0 else "Perks", func():
 		close_panel()
 		perks_requested.emit(), true, Vector2(0, 76), UI.C_GOLD if free > 0 else UI.C_ACCENT))
+	var rb_ready := Rebirth.blocked_reason() == ""
+	col.add_child(UI.button("Rebirth  (ready!)" if rb_ready else "Rebirth  (%d / %d)" % [Rebirth.count(), Rebirth.MAX_REBIRTHS], func():
+		close_panel()
+		rebirth_requested.emit(), true, Vector2(0, 76), UI.C_GOLD if rb_ready else UI.C_ACCENT))
 	if Mystery.started() or StarMystery.started() or Regalia.started():
 		col.add_child(UI.button("Mystery Journal", func():
 			close_panel()

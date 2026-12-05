@@ -562,6 +562,46 @@ func _run() -> void:
 	Game.level = lvl_p
 	Game.perks = perks_keep
 
+	print("== rebirth")
+	var rb_keep := {"level": Game.level, "money": Game.money, "upgrades": Game.upgrades.duplicate(), "rebirths": Game.rebirths, "perks": Game.perks.duplicate()}
+	Game.rebirths = 0
+	Game.level = 5
+	session.open_panel("pause")
+	await frames(4)
+	check(_all_text(session.panels["pause"].content).contains("Rebirth  (0 / 30)"), "the pause menu shows the rebirth button (0 / 30)")
+	check(_press_first(session.panels["pause"].content, "Rebirth"), "the Rebirth button opens the panel")
+	await frames(6)
+	var rb_panel: PanelBase = session.panels["rebirth"]
+	check(rb_panel.visible, "the rebirth panel is open")
+	check(_all_text(rb_panel.content).contains("Reach level 20"), "at level 5 it says you need level 20")
+	check(not _press_first(rb_panel.content, "Rebirth"), "the rebirth button is disabled while blocked")
+	Game.level = 20
+	Game.money = Rebirth.toll() + 777
+	Game.upgrades = {"backpack": 3, "boots": 2}
+	Game.perks = {"fortune": 2}
+	var fish_rb: Dictionary = FishLogic.make_fish(Data.fish.keys()[0], 1.0, "")
+	var value_before: int = FishLogic.fish_value(fish_rb)
+	var rb_luck_before: float = Game.fishing_stat("luck")
+	rb_panel.refresh()
+	await frames(3)
+	check(_press_first(rb_panel.content, "Rebirth"), "first tap on Rebirth")
+	await frames(3)
+	check(Game.rebirths == 0, "one tap does not rebirth yet")
+	check(_press_first(rb_panel.content, "Really be reborn?"), "second tap confirms")
+	await frames(4)
+	check(Game.rebirths == 1 and Game.money == Rebirth.START_MONEY and Game.upgrades.is_empty(), "reborn: money and upgrades are gone")
+	check(Game.perk_rank("fortune") == 2 and Game.level == 20, "perks and level survived")
+	check(FishLogic.fish_value(fish_rb) >= value_before * 2 - 1, "fish are now worth x2 (%d -> %d)" % [value_before, FishLogic.fish_value(fish_rb)])
+	check(absf(Game.fishing_stat("luck") - rb_luck_before - 0.5) < 0.001, "the real luck stat is +50% higher")
+	check(_all_text(rb_panel.content).contains("Rebirths: 1 / 30"), "the panel shows Rebirths: 1 / 30")
+	rb_panel.close_panel()
+	await frames(3)
+	Game.level = rb_keep["level"]
+	Game.money = rb_keep["money"]
+	Game.upgrades = rb_keep["upgrades"]
+	Game.rebirths = rb_keep["rebirths"]
+	Game.perks = rb_keep["perks"]
+
 	print("== the Drowned Regalia")
 	var reg_keep: Dictionary = Game.flags.get("regalia", {}).duplicate(true)
 	var rods_keep: Array = Game.owned_rods.duplicate()

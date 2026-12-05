@@ -278,6 +278,7 @@ static func fish_value(f: Dictionary) -> int:
 		v *= Hatchery.FARM_VALUE_MULT
 	if f.get("stage", "adult") == "fry":
 		v *= 0.1
+	v *= Rebirth.money_mult()
 	return maxi(1, int(round(v)))
 
 

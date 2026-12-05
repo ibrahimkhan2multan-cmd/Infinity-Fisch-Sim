@@ -38,6 +38,7 @@ var owned_rods: Array = ["twig_rod"]
 var rod: String = "twig_rod"
 var bait: String = ""
 var upgrades: Dictionary = {}        # upgrade id -> level
+var rebirths: int = 0                # see Rebirth
 var perks: Dictionary = {}           # perk id -> rank (points are earned with levels, see perk_points_*)
 var permits: Array = ["cove"]
 var unlocked_products: Array = ["fillet", "fishmeal"]
@@ -103,6 +104,7 @@ func reset_new_game() -> void:
 	bait = "worm"
 	upgrades = {}
 	perks = {}
+	rebirths = 0
 	permits = ["cove"]
 	unlocked_products = ["fillet", "fishmeal"]
 	unlocked_stations = ["grill", "prep"]
@@ -130,7 +132,7 @@ func to_dict() -> Dictionary:
 		"dishes": dishes, "products": products, "crate": crate,
 		"owned_rods": owned_rods, "rod": rod, "bait": bait,
 		"charms_owned": charms_owned, "charms_equipped": charms_equipped,
-		"upgrades": upgrades, "perks": perks, "permits": permits,
+		"upgrades": upgrades, "perks": perks, "rebirths": rebirths, "permits": permits,
 		"unlocked_products": unlocked_products, "unlocked_stations": unlocked_stations,
 		"collection": collection, "buffs": buffs, "flags": flags, "stats": stats,
 		"tanks": tanks, "kitchen": kitchen, "factory_lines": factory_lines,
@@ -163,6 +165,7 @@ func from_dict(d: Dictionary) -> void:
 	if charms_equipped.size() > charm_slots():
 		charms_equipped = charms_equipped.slice(0, charm_slots())
 	perks = _count_dict(d.get("perks"))
+	rebirths = clampi(int(d.get("rebirths", 0)), 0, Rebirth.MAX_REBIRTHS)
 	_clean_perks()
 	permits = _arr(d.get("permits", ["cove"]))
 	unlocked_products = _arr(d.get("unlocked_products", ["fillet", "fishmeal"]))
@@ -402,7 +405,7 @@ func fishing_stat(stat: String, include_bait := true) -> float:
 			v = r.luck + (b.luck if b else 0.0)
 			if b and FishLogic.is_night(Clock.hour):
 				v += b.night_bonus
-			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune")
+			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune") + Rebirth.luck()
 		"lure":
 			v = r.lure * (b.lure if b else 1.0) + buff_amount("lure") + perk_bonus("quick_bite")
 		"control":

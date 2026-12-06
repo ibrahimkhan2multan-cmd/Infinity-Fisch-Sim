@@ -19,17 +19,17 @@ func run(t) -> void:
 
 func _curves(t) -> void:
 	t.check(Rebirth.luck_for(0) == 0.0 and Rebirth.money_mult_for(0) == 1.0, "no rebirth: no bonus")
-	t.check(is_equal_approx(Rebirth.money_mult_for(1), 2.0), "first rebirth: fish worth x2")
-	t.check(is_equal_approx(Rebirth.money_mult_for(20), 4.0), "rebirth 20: x4")
+	t.check(is_equal_approx(Rebirth.money_mult_for(1), 4.0), "first rebirth: fish worth x4")
+	t.check(is_equal_approx(Rebirth.money_mult_for(20), 8.0), "rebirth 20: x8")
 	for n in range(21, 31):
-		t.check(is_equal_approx(Rebirth.money_mult_for(n), 5.0), "the last 10 rebirths (%d) give x5" % n)
+		t.check(is_equal_approx(Rebirth.money_mult_for(n), 10.0), "the last 10 rebirths (%d) give x10" % n)
 	var prev := 0.0
 	for n in range(1, 31):
 		var m := Rebirth.money_mult_for(n)
-		t.check(m >= prev and m >= 2.0 and m <= 5.0, "money multiplier only grows (%d: x%.2f)" % [n, m])
+		t.check(m >= prev and m >= 4.0 and m <= 10.0, "money multiplier only grows (%d: x%.2f)" % [n, m])
 		prev = m
-	t.check(is_equal_approx(Rebirth.luck_for(1), 0.5) and is_equal_approx(Rebirth.luck_for(20), 10.0), "luck +50%% per rebirth, +1000%% at 20")
-	t.check(is_equal_approx(Rebirth.luck_for(30), 20.0), "luck +2000%% at 30")
+	t.check(is_equal_approx(Rebirth.luck_for(1), 2.5) and is_equal_approx(Rebirth.luck_for(20), 50.0), "luck +250%% per rebirth, +5000%% at 20")
+	t.check(is_equal_approx(Rebirth.luck_for(30), 80.0), "luck +8000%% at 30")
 	var pl := -1.0
 	var pt := 0
 	for n in range(0, 30):
@@ -69,7 +69,7 @@ func _perform(t) -> void:
 	var toll := Rebirth.toll()
 	t.check(Rebirth.perform(), "the rebirth happens")
 	t.check(Game.rebirths == 1, "rebirth counter is 1")
-	t.check(Game.money == Rebirth.START_MONEY, "money is back to the starting purse (the rest is lost)")
+	t.check(Game.money == 5000, "only the toll was taken, the rest of the money stays (%d)" % Game.money)
 	t.check(Game.upgrades.is_empty(), "all guild/money upgrades are gone")
 	t.check(Game.upgrade_level("backpack") == 0 and Game.capacity() == Game.BASE_CAPACITY + int(Game.perk_bonus("deep_pockets")), "bag size is back to the base")
 	t.check(Game.perk_rank("fortune") == 3 and Game.perk_rank("haggler") == 2, "perks are kept")
@@ -110,7 +110,7 @@ func _effects(t) -> void:
 	var p0: int = Economy.sell_price(fish)
 	Game.rebirths = 30
 	var p30: int = Economy.sell_price(fish)
-	t.check(p30 >= p0 * 4, "the market pays x5 at rebirth 30 (%d -> %d)" % [p0, p30])
+	t.check(p30 >= p0 * 9, "the market pays x10 at rebirth 30 (%d -> %d)" % [p0, p30])
 	Game.reset_new_game()
 	_done += 1
 

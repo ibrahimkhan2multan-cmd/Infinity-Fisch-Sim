@@ -1,22 +1,22 @@
 class_name Rebirth
 extends RefCounted
-## Rebirth: start over with your money and your money upgrades (Fishing Guild upgrades),
+## Rebirth: pay a toll and give up your money upgrades (Fishing Guild upgrades),
 ## and in return get permanent bonuses that grow with every rebirth:
-##   * permanent LUCK    : +50 % per rebirth up to rebirth 20, +100 % per rebirth after that
-##                         (rebirth 20 = +1000 %, rebirth 30 = +2000 %)
-##   * permanent MONEY   : every fish is worth more: x2 after the first rebirth, climbing to x4
-##                         at rebirth 20, and x5 for the last 10 rebirths (21 - 30).
+##   * permanent LUCK    : +250 % per rebirth up to rebirth 20, +300 % per rebirth after that
+##                         (rebirth 20 = +5000 %, rebirth 30 = +8000 %)
+##   * permanent MONEY   : every fish is worth more: x4 after the first rebirth, climbing to x8
+##                         at rebirth 20, and x10 for the last 10 rebirths (21 - 30).
 ## What you keep: level, perks, rods, charms, baits, permits, fish, collection, mysteries.
-## What you lose: money (back to the starting purse) and every money upgrade.
-## A rebirth costs a toll that grows with each one (the rest of your money is lost too).
+## What you lose: the toll (only that much money) and every money upgrade.
+## The toll grows with each rebirth; the rest of your money stays yours.
 
 const MAX_REBIRTHS := 30
 const MIN_LEVEL := 20
 const START_MONEY := 60
-const LUCK_STEP := 0.5
-const LUCK_STEP_LATE := 1.0
-const LATE_FROM := 20          ## rebirths after this one give the bigger luck step and x5 money
-const MONEY_MAX := 5.0
+const LUCK_STEP := 2.5
+const LUCK_STEP_LATE := 3.0
+const LATE_FROM := 20          ## rebirths after this one give the bigger luck step and the top money multiplier
+const MONEY_MAX := 10.0
 
 
 ## Permanent luck from `n` rebirths (1.0 = 100 %).
@@ -32,7 +32,7 @@ static func money_mult_for(n: int) -> float:
 		return 1.0
 	if n > LATE_FROM:
 		return MONEY_MAX
-	return 2.0 + 2.0 * float(n - 1) / float(LATE_FROM - 1)
+	return 4.0 + 4.0 * float(n - 1) / float(LATE_FROM - 1)
 
 
 ## Money it costs to be reborn when you already have `n` rebirths.
@@ -75,7 +75,7 @@ static func perform() -> bool:
 		Sfx.play("error")
 		return false
 	Game.rebirths += 1
-	Game.money = START_MONEY
+	Game.money = maxi(Game.money - toll_for(Game.rebirths - 1), 0)
 	Game.money_changed.emit(Game.money)
 	Game.upgrades = {}
 	# fewer charm slots now: the extra worn charms go back to your collection
@@ -83,7 +83,7 @@ static func perform() -> bool:
 		Game.charms_equipped = Game.charms_equipped.slice(0, Game.charm_slots())
 	_trim_facilities()
 	Sfx.play("level_up")
-	Game.notify.emit("REBIRTH %d! Luck +%d%%, fish worth x%s. Your money and upgrades are gone." % [
+	Game.notify.emit("REBIRTH %d! Luck +%d%%, fish worth x%s. The toll was paid and your upgrades are gone." % [
 		Game.rebirths, int(round(luck() * 100.0)), _fmt(money_mult())], "rare")
 	Game.inventory_changed.emit()
 	Game.equipment_changed.emit()

@@ -1,6 +1,6 @@
 class_name PanelRebirth
 extends PanelBase
-## Rebirth: reset your money and money upgrades for permanent luck and fish money.
+## Rebirth: pay a toll and reset your money upgrades for permanent luck and fish money.
 
 var _confirm := false
 
@@ -25,7 +25,7 @@ func _populate(_t: int) -> void:
 	add_header("Next rebirth (%d)" % (n + 1))
 	add_note("Permanent luck becomes +%d%%, fish worth x%s." % [
 		int(round(Rebirth.luck_for(n + 1) * 100.0)), Rebirth._fmt(Rebirth.money_mult_for(n + 1))], UI.C_GOOD)
-	add_note("You LOSE all your money and all your Fishing Guild upgrades (bag size, boots, belt ...). You KEEP your level, perks, rods, charms, baits, permits, fish and mysteries.", UI.C_BAD)
+	add_note("You LOSE the toll (only that much money) and all your Fishing Guild upgrades (bag size, boots, belt ...). You KEEP the rest of your money, your level, perks, rods, charms, baits, permits, fish and mysteries.", UI.C_BAD)
 	add_note("Requirements: level %d, and a toll of %s (you have %s)." % [Rebirth.MIN_LEVEL, Util.money(Rebirth.toll()), Util.money(Game.money)], UI.C_TEXT)
 	var why := Rebirth.blocked_reason()
 	add_row("Be reborn", why if why != "" else "Tap twice to confirm.",

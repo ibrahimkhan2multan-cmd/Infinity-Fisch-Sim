@@ -77,6 +77,7 @@ func _build_ui() -> void:
 	panels["guild"] = PanelGuild.new()
 	panels["perks"] = PanelPerks.new()
 	panels["rebirth"] = PanelRebirth.new()
+	panels["dlc"] = PanelDlc.new()
 	var ferry := PanelFerry.new()
 	ferry.destinations = world.destinations
 	ferry.travel_requested.connect(_travel)
@@ -88,6 +89,7 @@ func _build_ui() -> void:
 	pause.settings_requested.connect(func(): open_panel("settings"))
 	pause.journal_requested.connect(func(): _open_mystery("journal"))
 	pause.perks_requested.connect(func(): open_panel("perks"))
+	pause.dlc_requested.connect(func(): open_panel("dlc"))
 	pause.rebirth_requested.connect(func(): open_panel("rebirth"))
 	pause.menu_requested.connect(_quit_to_menu)
 	panels["pause"] = pause

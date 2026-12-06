@@ -5,6 +5,7 @@ extends Control
 signal new_game
 signal continue_game
 signal settings_requested
+signal dlc_requested
 
 var _confirm: Control = null
 
@@ -55,6 +56,7 @@ func _ready() -> void:
 		box.add_child(UI.button("Continue\n" + sub, func(): continue_game.emit(), true, Vector2(0, 92), UI.C_GOOD))
 	box.add_child(UI.button("New Game", _on_new, true, Vector2(0, 76)))
 	box.add_child(UI.button("Settings", func(): settings_requested.emit(), true, Vector2(0, 76)))
+	box.add_child(UI.button("Free DLC", func(): dlc_requested.emit(), true, Vector2(0, 76), UI.C_GOOD))
 	if OS.get_name() != "Android" and OS.get_name() != "iOS":
 		box.add_child(UI.button("Quit", func(): get_tree().quit(), true, Vector2(0, 64), UI.C_BAD))
 	box.add_child(UI.label("Single-player · plays fully offline", 18, Color(0.7, 0.85, 0.95, 0.8), HORIZONTAL_ALIGNMENT_CENTER))

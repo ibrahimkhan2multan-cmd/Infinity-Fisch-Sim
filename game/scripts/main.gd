@@ -5,6 +5,7 @@ var _menu: MainMenu
 var _loading: LoadingScreen
 var _session: GameSession
 var _settings_panel: PanelSettings
+var _dlc_panel: PanelDlc
 var _overlay: CanvasLayer
 
 
@@ -15,6 +16,8 @@ func _ready() -> void:
 	add_child(_overlay)
 	_settings_panel = PanelSettings.new()
 	_overlay.add_child(_settings_panel)
+	_dlc_panel = PanelDlc.new()
+	_overlay.add_child(_dlc_panel)
 	_show_menu()
 	if Settings.first_run:
 		Settings.first_run = false
@@ -32,6 +35,8 @@ func _show_menu() -> void:
 	_menu.new_game.connect(func(): _begin(true))
 	_menu.continue_game.connect(func(): _begin(false))
 	_menu.settings_requested.connect(func(): _settings_panel.open_panel())
+	_menu.dlc_requested.connect(func(): _dlc_panel.open_panel())
+	Dlc.disarm()      # the menu came up with the DLC on: no crash so far
 
 
 func _begin(is_new: bool) -> void:
@@ -44,6 +49,7 @@ func _begin(is_new: bool) -> void:
 	Hatchery.ensure_tanks()
 	Kitchen.ensure_slots()
 	Factory.ensure_lines()
+	Dlc.arm()         # building the world with DLC on: a crash here switches them off next time
 	if _menu != null:
 		_menu.queue_free()
 		_menu = null
@@ -59,5 +65,6 @@ func _begin(is_new: bool) -> void:
 	await _session.start(_loading.update_progress)
 	_loading.queue_free()
 	_loading = null
+	Dlc.disarm()
 	if is_new:
 		Save.save_game(true)

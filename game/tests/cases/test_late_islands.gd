@@ -41,7 +41,7 @@ func _tiers(t) -> void:
 		t.check(sp.grow_time > 0.0 and sp.fertility > 0.0, "%s can be farmed (grow/fertility)" % sp.id)
 	for r in range(5, 9):
 		t.check(int(per_tier.get(r, 0)) >= 3, "tier %s has at least 3 species (%d)" % [Util.rarity_name(r), int(per_tier.get(r, 0))])
-	t.check(Data.fish.size() == 99, "99 species")
+	t.check(Data.fish.size() == 149, "149 species")
 	# every beyond-Mythic fish pays more than any Mythic fish of its own water
 	for sp in Data.fish.values():
 		if sp.rarity >= 6:

@@ -74,7 +74,7 @@ func _new_areas(t) -> void:
 				rarities[sp.rarity] = true
 		t.check(rarities.size() >= 6 and rarities.has(5), "%s has fish from common up to mythic and beyond" % pair[1])
 		t.check(Util.WATER_NAMES.has(pair[1]), "%s has a display name" % pair[1])
-	t.check(Data.fish.size() == 99, "99 fish species (%d)" % Data.fish.size())
+	t.check(Data.fish.size() == 149, "149 fish species (%d)" % Data.fish.size())
 	var coral: Vector2 = Terrain.CORAL
 	var ember: Vector2 = Terrain.EMBER
 	t.check(Terrain.height_at(coral.x, coral.y) > 1.5 and Terrain.height_at(ember.x, ember.y) > 1.5, "both new islands are dry land")

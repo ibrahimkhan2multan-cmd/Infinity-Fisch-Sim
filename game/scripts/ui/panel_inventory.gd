@@ -71,7 +71,7 @@ func _luck() -> void:
 	for sp: DataTypes.FishSpecies in Data.fish_for_water(wt):
 		top_here = maxi(top_here, sp.rarity)
 	if top_here < 5:
-		add_note("No Mythic fish live in %s water - Mythics bite in the lake, ocean, swamp, arctic, reef, ember, deep, blossom, crystal and starfall waters." % place)
+		add_note("No Mythic fish live in %s water - Mythics bite in the lake, ocean, swamp, arctic, reef, ember, deep and in every island water from Blossom Isle onwards." % place)
 	add_note("Odds are for the water type you fished last, at the current time and weather, with your bad-luck protection included. Deep water shifts them a little. Auto fishing uses 80% of your luck and tops out at Legendary.")
 
 

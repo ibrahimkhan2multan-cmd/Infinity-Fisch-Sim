@@ -875,6 +875,63 @@ func _run() -> void:
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 
+	print("== five outer islands")
+	var outer := [["storm", "Stormbreak Isle", "StormBeacon", "stormbreak_isle"], ["dune", "Sunscar Dunes", "SunPyramid", "sunscar_dunes"],
+		["ghost", "Wraith Isle", "WraithCrypt", "wraith_isle"], ["jungle", "Emerald Canopy", "WorldTree", "emerald_canopy"], ["cloud", "Cloudreach Isle", "SkyGate", "cloudreach_isle"]]
+	var need2 := ["shop_tackle", "shop_general", "guild", "hatchery", "kitchen", "factory", "rest", "market", "crate", "ferry"]
+	for oi in outer:
+		var oc: Vector2 = Terrain.extra_center(oi[0])
+		check(session.world.destinations.has(oi[0]), "%s is a ferry destination" % oi[0])
+		var dd: Dictionary = session.world.destinations[oi[0]]
+		check(dd.get("permit", "") == oi[3] and int(dd.get("fare", 0)) >= 1700, "%s: the ferry asks for the %s permit and a fare (%d)" % [oi[0], oi[3], int(dd.get("fare", 0))])
+		var land_pos: Vector3 = dd["pos"]
+		check(Terrain.walkable(land_pos.x, land_pos.z) and Vector2(land_pos.x, land_pos.z).distance_to(oc) < 90.0, "%s: you land on dry ground by the island" % oi[0])
+		var have2 := {}
+		var doors2: Array[Interactable] = []
+		var names2 := {}
+		for ch in session.world.get_children():
+			if ch is Interactable and ch.action != "board" and ch.action != "dock" and Vector2(ch.position.x, ch.position.z).distance_to(oc) < 115.0:
+				have2[ch.action] = true
+				doors2.append(ch)
+			if ch is Node3D:
+				names2[str(ch.name)] = true
+		var missing2: Array = need2.filter(func(a): return not have2.has(a))
+		check(missing2.is_empty(), "%s has all services (missing: %s)" % [oi[1], str(missing2)])
+		var reach2 := 0
+		for it in doors2:
+			if Terrain.walkable(it.position.x, it.position.z) and it.position.y > Terrain.height_at(it.position.x, it.position.z) - 0.5:
+				reach2 += 1
+		check(reach2 == doors2.size() and doors2.size() >= 10, "%s: every service point is on walkable ground (%d/%d)" % [oi[1], reach2, doors2.size()])
+		check(names2.has(oi[2]), "%s landmark %s is built" % [oi[1], oi[2]])
+		check(session.world.get_node_or_null("%sWater" % str(oi[0]).capitalize()) != null, "%s water plane is built" % oi[1])
+		player.teleport(Vector3(oc.x, Terrain.height_at(oc.x, oc.y) + 3.0, oc.y + 12.0), PI)
+		await frames(30)
+		check(session.hud._place.text == oi[1], "the HUD names the island: %s" % session.hud._place.text)
+	# really sail to the last one
+	var keep_permits: Array = Game.permits.duplicate()
+	var keep_level: int = Game.level
+	Game.level = Game.MAX_LEVEL
+	Game.add_money(10000)
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+	var from_pos := player.global_position
+	session._travel("cloud")
+	await frames(10)
+	check(player.global_position.distance_to(from_pos) < 5.0, "no permit: the ferry does not sail to Cloudreach")
+	Game.permits.append("cloudreach_isle")
+	session._travel("cloud")
+	var wait2 := 0.0
+	while wait2 < 12.0 and player.global_position.distance_to(from_pos) <= 100.0:
+		await get_tree().create_timer(0.4).timeout
+		wait2 += 0.4
+	await get_tree().create_timer(0.8).timeout
+	var cloud_c: Vector2 = Terrain.extra_center("cloud")
+	check(Vector2(player.global_position.x, player.global_position.z).distance_to(cloud_c) < 90.0, "the ferry really sails to Cloudreach Isle")
+	Game.permits = keep_permits
+	Game.level = keep_level
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+
 	print("== late islands: scenery, ferry stops, permits")
 	var late := [["blossom", Terrain.BLOSSOM, "ToriiGate"], ["crystal", Terrain.CRYSTAL, "CrystalArch"], ["starfall", Terrain.STARFALL, "StarTemple"]]
 	for li in late:

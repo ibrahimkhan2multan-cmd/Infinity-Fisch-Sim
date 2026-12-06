@@ -15,6 +15,11 @@ static func build_locations() -> Dictionary:
 		["blossom_isle", "Blossom Isle", ["blossom"], 26, 10000, "A huge island of cherry blossom, red gates and a pagoda hill."],
 		["crystal_isle", "Crystal Isle", ["crystal"], 30, 11500, "Glowing crystal spires and jewel-bright water."],
 		["starfall_isle", "Starfall Isle", ["starfall"], 34, 13000, "A marble temple island where the stars fall into the sea."],
+		["stormbreak_isle", "Stormbreak Isle", ["storm"], 36, 15000, "A black rock crowned with lightning rods. The sea here never calms."],
+		["sunscar_dunes", "Sunscar Dunes", ["dune"], 37, 17000, "Golden dunes, a buried sun temple and a lagoon that glitters like a mirage."],
+		["wraith_isle", "Wraith Isle", ["ghost"], 38, 19000, "A fog-wrapped island of ghost lanterns and a drowned graveyard."],
+		["emerald_canopy", "Emerald Canopy", ["jungle"], 39, 21000, "A jungle island with a giant world tree and a ruined jade temple."],
+		["cloudreach_isle", "Cloudreach Isle", ["cloud"], 40, 24000, "A white island above the haze, ringed with floating stones."],
 	]
 	var out := {}
 	for r in rows:
@@ -68,6 +73,11 @@ static func build_upgrades() -> Dictionary:
 	return out
 
 
+## Every water type in game order (for the collection, assistants and the Luck tab).
+const WATER_ORDER: Array[String] = ["shore", "lake", "river", "ocean", "swamp", "reef", "arctic", "deep", "ember",
+	"blossom", "crystal", "starfall", "storm", "dune", "ghost", "jungle", "cloud"]
+
+
 ## Which location id unlocks a water type.
 static func location_for_water(water: String) -> String:
 	match water:
@@ -82,4 +92,9 @@ static func location_for_water(water: String) -> String:
 		"blossom": return "blossom_isle"
 		"crystal": return "crystal_isle"
 		"starfall": return "starfall_isle"
+		"storm": return "stormbreak_isle"
+		"dune": return "sunscar_dunes"
+		"ghost": return "wraith_isle"
+		"jungle": return "emerald_canopy"
+		"cloud": return "cloudreach_isle"
 	return "cove"

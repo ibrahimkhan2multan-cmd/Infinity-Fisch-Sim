@@ -73,6 +73,18 @@ func build(parent: Node3D) -> void:
 	var starfall := _plane(420.0, 0.05, _material(Color(0.2, 0.28, 0.6, 0.8), Color(0.04, 0.04, 0.3, 0.93), true, 2), Terrain.STARFALL)
 	starfall.name = "StarfallWater"
 	parent.add_child(starfall)
+	var extra_cols := {
+		"storm": [Color(0.22, 0.3, 0.38, 0.84), Color(0.08, 0.1, 0.18, 0.94)],
+		"dune": [Color(0.4, 0.9, 0.82, 0.78), Color(0.1, 0.62, 0.62, 0.88)],
+		"ghost": [Color(0.55, 0.72, 0.7, 0.8), Color(0.22, 0.34, 0.4, 0.92)],
+		"jungle": [Color(0.18, 0.62, 0.42, 0.8), Color(0.04, 0.3, 0.22, 0.9)],
+		"cloud": [Color(0.82, 0.9, 1.0, 0.76), Color(0.55, 0.7, 0.95, 0.86)],
+	}
+	for e: Dictionary in Terrain.EXTRA:
+		var cols: Array = extra_cols[e["id"]]
+		var zone := _plane(240.0, 0.05, _material(cols[0], cols[1], true, 2), e["c"])
+		zone.name = "%sWater" % String(e["id"]).capitalize()
+		parent.add_child(zone)
 	parent.add_child(_river())
 
 

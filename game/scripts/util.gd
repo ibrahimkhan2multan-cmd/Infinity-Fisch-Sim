@@ -21,6 +21,8 @@ const WATER_NAMES := {
 	"arctic": "Frostfin Waters", "deep": "Abyss Trench",
 	"reef": "Coral Atoll", "ember": "Ember Isle",
 	"blossom": "Blossom Isle", "crystal": "Crystal Isle", "starfall": "Starfall Isle",
+	"storm": "Stormbreak Isle", "dune": "Sunscar Dunes", "ghost": "Wraith Isle",
+	"jungle": "Emerald Canopy", "cloud": "Cloudreach Isle",
 }
 
 

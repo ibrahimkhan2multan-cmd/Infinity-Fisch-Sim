@@ -50,6 +50,16 @@ const STARFALL_R := 128.0                  ## the biggest island: a wide plain, 
 const STARFALL_HILL := Vector2(150, 512)   ## the observatory hill, on the side away from the pier
 const STARFALL_DAIS_Y := 4.4
 const STARFALL_WATER_R := 190.0
+## Five more late-game islands in the outer corners of the world. The id doubles as the water type.
+const EXTRA_R := 52.0
+const EXTRA_WATER_R := 100.0
+const EXTRA := [
+	{"id": "storm", "c": Vector2(-180, -560)},
+	{"id": "dune", "c": Vector2(520, -420)},
+	{"id": "ghost", "c": Vector2(-560, -430)},
+	{"id": "jungle", "c": Vector2(-520, 440)},
+	{"id": "cloud", "c": Vector2(530, 430)},
+]
 const NEW_ISLAND_WATER_R := 130.0          ## radius of the fishing-water zone around the big islands
 const ISLAND_Y := 2.6
 
@@ -94,6 +104,8 @@ static func signed_dist(x: float, z: float) -> float:
 	best = maxf(best, BLOSSOM_R - Vector2(x, z).distance_to(BLOSSOM))
 	best = maxf(best, CRYSTAL_R - Vector2(x, z).distance_to(CRYSTAL))
 	best = maxf(best, STARFALL_R - Vector2(x, z).distance_to(STARFALL))
+	for e: Dictionary in EXTRA:
+		best = maxf(best, EXTRA_R - Vector2(x, z).distance_to(e["c"]))
 	return best + _coast.get_noise_2d(x, z) * 14.0
 
 
@@ -143,6 +155,8 @@ static func height_at(x: float, z: float) -> float:
 	h = _flatten(h, p, CRYSTAL, 44.0, ISLAND_Y)
 	h = _flatten(h, p, STARFALL, 58.0, ISLAND_Y)
 	h = _flatten(h, p, STARFALL, 22.0, STARFALL_DAIS_Y)     # raised marble dais for the temple
+	for e: Dictionary in EXTRA:
+		h = _flatten(h, p, e["c"], 32.0, ISLAND_Y)
 	var dsh := p.distance_to(STARFALL_HILL)
 	if dsh < 50.0:
 		h += 9.0 * exp(-(dsh * dsh) / (2.0 * 14.0 * 14.0))   # the observatory hill
@@ -224,6 +238,9 @@ static func water_type_at(x: float, z: float) -> String:
 		return "crystal"
 	if p.distance_to(STARFALL) < STARFALL_WATER_R:
 		return "starfall"
+	for e: Dictionary in EXTRA:
+		if p.distance_to(e["c"]) < EXTRA_WATER_R:
+			return e["id"]
 	# Starter cove: everything a basic rod can reach from the beach, plus the water
 	# around the village pier tip. Only long casts out to deep water are "ocean".
 	if -h < SHORE_DEPTH or p.distance_to(PIER_TIP) < PIER_COVE_R:
@@ -341,6 +358,28 @@ static func path_dist(x: float, z: float) -> float:
 	return best
 
 
+## Ground colour of the five extra islands.
+static func _extra_color(id: String, x: float, z: float, h: float) -> Color:
+	var n := Util.hash01(int(floor(x / 5.0)) * 6151 + int(floor(z / 5.0)) * 32749)
+	if h < 1.6:
+		return Color("d9cfae")
+	match id:
+		"storm": return Color("55606a").lerp(Color("3d4650"), n * 0.8)
+		"dune": return Color("e3c07a").lerp(Color("d1a65a"), n * 0.7)
+		"ghost": return Color("9aa5a8").lerp(Color("7e8a90"), n * 0.7)
+		"jungle": return Color("2f8a3a").lerp(Color("246b30"), n * 0.8)
+		"cloud": return Color("f4f7ff").lerp(Color("dfe8fa"), n * 0.8)
+	return Color("888888")
+
+
+## Centre of one of the five extra islands (Vector2.ZERO if the id is unknown).
+static func extra_center(id: String) -> Vector2:
+	for e: Dictionary in EXTRA:
+		if e["id"] == id:
+			return e["c"]
+	return Vector2.ZERO
+
+
 static func biome_color(x: float, z: float, h: float) -> Color:
 	var p := Vector2(x, z)
 	var snow := p.distance_to(FROST) < FROST_R + 18.0 and h > 0.9
@@ -359,6 +398,9 @@ static func biome_color(x: float, z: float, h: float) -> Color:
 	if p.distance_to(STARFALL) < STARFALL_R + 16.0 and h > 0.9:
 		var tile := (int(floor(x / 4.0)) + int(floor(z / 4.0))) % 2 == 0
 		return Color("8089b4") if tile else Color("6f79a6")
+	for e: Dictionary in EXTRA:
+		if p.distance_to(e["c"]) < EXTRA_R + 16.0 and h > 0.9:
+			return _extra_color(e["id"], x, z, h)
 	if p.distance_to(EMBER) < EMBER_R + 16.0 and h > 0.9:
 		return Color("5c524d") if h > 1.6 else Color("4a403c")
 	if p.distance_to(CORAL) < CORAL_R + 16.0 and h > 0.9:

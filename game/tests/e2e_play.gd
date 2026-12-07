@@ -932,6 +932,80 @@ func _run() -> void:
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 
+	print("== island caves and jump upgrades")
+	var cave_keep_up: Dictionary = Game.upgrades.duplicate()
+	var cave_keep_rods: Array = Game.owned_rods.duplicate()
+	var cave_keep_charms: Array = Game.charms_owned.duplicate()
+	var cave_keep_eq: Array = Game.charms_equipped.duplicate()
+	var cave_keep_flags: Dictionary = Game.flags.duplicate(true)
+	for cid in CaveDB.ids():
+		check(session.world.get_node_or_null("Cave_" + cid) != null, "%s cave is built" % cid)
+		check(session.world.get_node("Cave_" + cid).get_node_or_null("RockDome") != null and session.world.get_node("Cave_" + cid).get_node_or_null("CavePool") != null, "%s cave has its dome and pool" % cid)
+		var cn: Node3D = session.world.pois.chest_nodes.get(CaveDB.chest_id(cid))
+		check(cn != null and absf(cn.position.y - (Terrain.ISLAND_Y + float(CaveDB.row(cid)[3]))) < 0.01, "%s chest stands on its ledge" % cid)
+	var scv: Dictionary = Terrain.caves()[0]
+	var sc: Vector2 = scv["c"]
+	var slp := CaveBuilder.ledge_xz(scv)
+	var sside: Vector2 = scv["side"]
+	var stand: Vector2 = slp - sside * 2.6
+	var ground_y: float = Terrain.height_at(stand.x, stand.y)
+	var ledge_top: float = Terrain.ISLAND_Y + float(CaveDB.row("storm")[3])
+	# 1) without Spring Boots the ledge cannot be reached
+	Game.upgrades.clear()
+	var best_plain := -1e9
+	var end_plain := Vector3.ZERO
+	player.teleport(Vector3(stand.x, ground_y + 0.3, stand.y), 0.0)
+	await frames(20)
+	Input.action_press("jump")
+	for fi in 70:
+		player.velocity.x = sside.x * 2.5
+		player.velocity.z = sside.y * 2.5
+		await frames(1)
+		if fi == 2:
+			Input.action_release("jump")
+		best_plain = maxf(best_plain, player.global_position.y)
+		end_plain = player.global_position
+	Input.action_release("jump")
+	check(end_plain.y < ledge_top - 0.8, "without Spring Boots you cannot get onto the Thunder Grotto ledge (y %.2f, ledge %.2f)" % [end_plain.y, ledge_top])
+	# 2) with Spring Boots 5 you can
+	Game.upgrades["jump_boots"] = 5
+	player.teleport(Vector3(stand.x, ground_y + 0.3, stand.y), 0.0)
+	await frames(20)
+	Input.action_press("jump")
+	for fi in 70:
+		player.velocity.x = sside.x * 2.5
+		player.velocity.z = sside.y * 2.5
+		await frames(1)
+		if fi == 2:
+			Input.action_release("jump")
+	Input.action_release("jump")
+	var end_boots := player.global_position
+	check(end_boots.y > ledge_top - 0.4 and Vector2(end_boots.x, end_boots.z).distance_to(slp) < 1.8, "with Spring Boots 5 you jump onto the Thunder Grotto ledge (y %.2f, ledge %.2f)" % [end_boots.y, ledge_top])
+	# 3) open the chest from the ledge
+	player.teleport(Vector3(slp.x, ledge_top + 0.3, slp.y), 0.0)
+	await frames(25)
+	var cave_it: Interactable = player.nearest
+	check(cave_it != null and cave_it.action == "chest", "on the ledge the chest can be opened")
+	session.world.interact(cave_it)
+	await frames(5)
+	check(Game.owned_rods.has("thunderbolt_rod") and Game.charms_owned.has("stormglass"), "the cave chest gave the Thunderbolt Rod and the Stormglass charm")
+	check(Game.chest_is_open(CaveDB.chest_id("storm")), "the cave chest stays open")
+	# 4) fishing in the cave pool works, and the aim ray cannot reach the sea through the rock
+	var from_p := Vector3(sc.x + scv["e"].x * 5.5, Terrain.ISLAND_Y + 1.5, sc.y + scv["e"].y * 5.5)
+	var dir_pool := Vector3(-scv["e"].x, -0.25, -scv["e"].y).normalized()
+	var hit: Array = player.fishing.find_target(from_p, dir_pool, 9.0, 30.0)
+	check(not hit.is_empty() and Terrain.water_type_at(hit[0].x, hit[0].z) == "cave_storm", "casting toward the pool hits Thunder Grotto water")
+	var dir_wall := Vector3(-scv["e"].x, -0.02, -scv["e"].y).normalized()
+	var far: Array = player.fishing.find_target(from_p, dir_wall, 40.0, 48.0)
+	check(far.is_empty() or Terrain.water_type_at(far[0].x, far[0].z) == "cave_storm", "inside the cave the cast never lands in the open sea")
+	Game.upgrades = cave_keep_up
+	Game.owned_rods = cave_keep_rods
+	Game.charms_owned = cave_keep_charms
+	Game.charms_equipped = cave_keep_eq
+	Game.flags = cave_keep_flags
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+
 	print("== late islands: scenery, ferry stops, permits")
 	var late := [["blossom", Terrain.BLOSSOM, "ToriiGate"], ["crystal", Terrain.CRYSTAL, "CrystalArch"], ["starfall", Terrain.STARFALL, "StarTemple"]]
 	for li in late:

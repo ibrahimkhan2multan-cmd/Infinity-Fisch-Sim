@@ -6,6 +6,8 @@ extends RefCounted
 
 const SLOTS := 3
 const SECRET_CHARM := "cosmos"
+## Charms that only cave chests hold (never sold); all below the Heart of the Cosmos.
+const CAVE_CHARMS := ["stormglass", "scarab_amulet", "soul_lantern", "jade_idol", "cloudheart"]
 const MAX_CALM := 0.5   ## combined calm is capped so the minigame never becomes trivial
 
 static func build() -> Dictionary:
@@ -28,6 +30,12 @@ static func build() -> Dictionary:
 		["nova", "Nova Core", 450000, 35, 1.70, 0.20, 7, "ffd27a", "A tiny star, still burning. Enormous luck."],
 		["eternity", "Eternity Knot", 750000, 38, 1.90, 0.30, 7, "e6d2ff", "A knot with no end. The best charm money can buy."],
 		# Secret reward of the Starfall mystery: the best charm in the game (not sold anywhere).
+		# Cave chest charms (see CaveDB): luck and calm both a little under the Heart of the Cosmos.
+		["stormglass", "Stormglass Charm", 0, 1, 1.85, 0.35, 7, "6ab8ff", "A shard of lightning glass from the Thunder Grotto."],
+		["scarab_amulet", "Scarab Amulet", 0, 1, 1.90, 0.35, 7, "ffc84a", "A golden beetle that guards the Scarab Tomb."],
+		["soul_lantern", "Soul Lantern", 0, 1, 1.80, 0.40, 7, "7affc8", "A tiny ghost-light. It keeps the fish calm."],
+		["jade_idol", "Jade Idol", 0, 1, 1.95, 0.30, 7, "7aff6a", "A little jade face from the Root Cavern."],
+		["cloudheart", "Cloudheart", 0, 1, 1.98, 0.38, 7, "d8ecff", "A piece of sky from the Sky Cavern. Almost as good as the Heart of the Cosmos."],
 		["cosmos", "Heart of the Cosmos", 0, 1, 2.00, 0.40, 8, "c9a8ff", "A star that chose you. The best charm there is: huge luck and a very calm sea."],
 	]
 	var out := {}
@@ -42,6 +50,6 @@ static func build() -> Dictionary:
 		c.rarity = r[6]
 		c.color = Color(r[7])
 		c.desc = r[8]
-		c.secret = c.id == SECRET_CHARM
+		c.secret = c.id == SECRET_CHARM or CAVE_CHARMS.has(c.id)
 		out[c.id] = c
 	return out

@@ -46,6 +46,8 @@ static func build_upgrades() -> Dictionary:
 		["charm_slots", "Charm Belt", "+1 charm you can wear at once per level (3 slots to start, up to 8).", 5, 20000, 2.4, 12],
 		["boots", "Light Boots", "+6% walking and running speed per level.", 10, 300, 1.6, 3],
 		["swim_fins", "Swim Fins", "+8% swimming speed per level.", 5, 900, 1.75, 8],
+		["jump_boots", "Spring Boots", "+6% jump power per level (more height). Reaches the cave ledges.", 10, 1500, 1.7, 4],
+		["double_jump", "Air Steps", "Jump again in mid-air (1 extra jump per level).", 2, 25000, 6.0, 12],
 		["sprint_training", "Sprint Training", "+5% running speed per level (on top of the boots).", 5, 6000, 1.9, 16],
 		["tank_count", "Extra Fish Tank", "Build another tank at the Hatchery.", 5, 400, 1.9, 4],
 		["tank_tech", "Tank Technology", "Tanks hold more fish and breed & grow faster.", 5, 600, 1.8, 5],
@@ -75,7 +77,11 @@ static func build_upgrades() -> Dictionary:
 
 ## Every water type in game order (for the collection, assistants and the Luck tab).
 const WATER_ORDER: Array[String] = ["shore", "lake", "river", "ocean", "swamp", "reef", "arctic", "deep", "ember",
-	"blossom", "crystal", "starfall", "storm", "dune", "ghost", "jungle", "cloud"]
+	"blossom", "crystal", "starfall", "storm", "dune", "ghost", "jungle", "cloud",
+	"cave_storm", "cave_dune", "cave_ghost", "cave_jungle", "cave_cloud"]
+
+## The cave pools (they belong to their island: same permit, but the assistants never fish them).
+const CAVE_WATERS: Array[String] = ["cave_storm", "cave_dune", "cave_ghost", "cave_jungle", "cave_cloud"]
 
 
 ## Which location id unlocks a water type.
@@ -97,4 +103,9 @@ static func location_for_water(water: String) -> String:
 		"ghost": return "wraith_isle"
 		"jungle": return "emerald_canopy"
 		"cloud": return "cloudreach_isle"
+		"cave_storm": return "stormbreak_isle"
+		"cave_dune": return "sunscar_dunes"
+		"cave_ghost": return "wraith_isle"
+		"cave_jungle": return "emerald_canopy"
+		"cave_cloud": return "cloudreach_isle"
 	return "cove"

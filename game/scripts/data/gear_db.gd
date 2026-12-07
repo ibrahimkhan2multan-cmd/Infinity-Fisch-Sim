@@ -47,7 +47,34 @@ static func build_rods() -> Dictionary:
 	var shop := out.duplicate()   # only the rods that are sold; the secret rods are measured against these
 	out["relic_rod"] = _relic_rod(shop)
 	out["regalia_rod"] = _regalia_rod(shop)
+	for r in CAVE_RODS:
+		var cr := DataTypes.Rod.new()
+		cr.id = r[0]
+		cr.name = r[1]
+		cr.price = 99999999
+		cr.level_req = 1
+		cr.secret = true
+		cr.luck = r[2]
+		cr.lure = r[3]
+		cr.size_bonus = r[4]
+		cr.control = r[5]
+		cr.resilience = r[6]
+		cr.cast_range = MAX_CAST_RANGE
+		cr.color = Color(r[7])
+		cr.desc = r[8]
+		out[cr.id] = cr
 	return out
+
+
+## The rods found in the cave chests (not sold anywhere): better than any shop rod, far below
+## the Relic (3x) and the Regalia (6x). id, name, luck, lure, size, control, resilience, colour, desc
+const CAVE_RODS := [
+	["thunderbolt_rod", "Thunderbolt", 6.0, 3.35, 3.4, 0.94, 0.96, "6ab8ff", "Pulled from the Thunder Grotto. A bolt of lightning in rod form."],
+	["sunspear_rod", "Sunspear", 6.4, 3.50, 3.6, 0.95, 0.97, "ffc84a", "Rests in the Scarab Tomb. It burns like noon."],
+	["wraithlight_rod", "Wraithlight", 6.8, 3.65, 3.8, 0.95, 0.98, "7affc8", "A pale light from the Catacomb Pool. The fish come willingly."],
+	["worldroot_rod", "Worldroot", 7.2, 3.80, 4.0, 0.96, 0.98, "7aff6a", "Grown, not made, in the Root Cavern."],
+	["aether_rod", "Aether Reed", 7.6, 3.95, 4.2, 0.97, 1.0, "d8ecff", "Kept in the Sky Cavern. It weighs nothing and catches everything."],
+]
 
 
 ## No rod can cast further than this, whatever its stats: the cast must stay in the water you

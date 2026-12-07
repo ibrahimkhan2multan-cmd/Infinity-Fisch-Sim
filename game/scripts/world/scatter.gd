@@ -117,6 +117,8 @@ func _pick_kind(x: float, z: float, rng: RandomNumberGenerator) -> String:
 	for poi: Vector2 in Terrain.MYSTERY_CLEARINGS:
 		if p.distance_to(poi) < 12.0:
 			return ""
+	if not Terrain.cave_at(p, 7.0).is_empty():
+		return ""
 	# keep plazas, plateaus, water margins clear
 	if p.distance_to(Terrain.VILLAGE) < Terrain.VILLAGE_R + 14.0: return ""
 	if p.distance_to(Terrain.FACTORY) < Terrain.FACTORY_R + 8.0: return ""

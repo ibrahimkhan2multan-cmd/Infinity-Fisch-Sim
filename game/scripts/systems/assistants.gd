@@ -47,7 +47,7 @@ static func tick() -> void:
 
 static func roll_assistant_catch(rng: RandomNumberGenerator = null) -> Dictionary:
 	var waters: Array = []
-	for w in WorldDB.WATER_ORDER:
+	for w in WorldDB.WATER_ORDER.filter(func(x): return not WorldDB.CAVE_WATERS.has(x)):
 		if Game.has_water_access(w):
 			waters.append(w)
 	if waters.is_empty():

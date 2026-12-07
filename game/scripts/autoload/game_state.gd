@@ -284,6 +284,16 @@ func run_speed_mult() -> float:
 	return walk_speed_mult() + 0.05 * upgrade_level("sprint_training")
 
 
+## Jump power multiplier: Spring Boots and the Leaper perk. Jump height grows with its square.
+func jump_mult() -> float:
+	return 1.0 + 0.06 * upgrade_level("jump_boots") + perk_bonus("leaper")
+
+
+## Extra jumps in mid-air (Air Steps).
+func air_jumps() -> int:
+	return upgrade_level("double_jump")
+
+
 func swim_speed_mult() -> float:
 	return 1.0 + 0.08 * upgrade_level("swim_fins") + perk_bonus("strong_swimmer")
 
@@ -488,7 +498,20 @@ func buy_charm(id: String) -> bool:
 ## "" on success, otherwise why not.
 ## Hidden treasure chests (see PoiBuilder.CHESTS). Each opens once and is saved.
 func chests_opened() -> int:
-	return (flags.get("chests", {}) as Dictionary).size()
+	var n := 0
+	for id in (flags.get("chests", {}) as Dictionary):
+		if not String(id).begins_with("k_"):     # the cave chests are counted apart
+			n += 1
+	return n
+
+
+## Cave chests opened so far (of 5).
+func caves_opened() -> int:
+	var n := 0
+	for id in CaveDB.ids():
+		if chest_is_open(CaveDB.chest_id(id)):
+			n += 1
+	return n
 
 
 func chest_is_open(id: String) -> bool:
@@ -505,6 +528,23 @@ func open_chest(id: String, kind: String, total: int) -> String:
 	var msg := ""
 	var parts := kind.split(":")
 	match parts[0]:
+		"cave":
+			var crow := CaveDB.row(parts[1] if parts.size() > 1 else "")
+			if crow.is_empty():
+				return ""
+			var rid: String = crow[4]
+			var cid2: String = crow[5]
+			if not owned_rods.has(rid):
+				owned_rods.append(rid)
+			if not charms_owned.has(cid2):
+				charms_owned.append(cid2)
+				if charms_equipped.size() < charm_slots():
+					charms_equipped.append(cid2)
+			Sfx.play("level_up")
+			inventory_changed.emit()
+			equipment_changed.emit()
+			items_changed.emit()
+			return "%s treasure (%d/5): the %s rod and the %s charm!" % [crow[1], caves_opened(), Data.rods[rid].name, Data.charms[cid2].name]
 		"coins":
 			var amount := int((120 + 35 * level) * (2.5 if parts.size() > 1 and parts[1] == "big" else 1.0))
 			add_money(amount, false)

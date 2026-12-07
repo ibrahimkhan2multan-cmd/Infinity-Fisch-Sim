@@ -46,7 +46,7 @@ func _catalog(t) -> void:
 		t.check(c.luck > 0.0 or c.calm > 0.0, "charm %s gives luck or calm" % id)
 		luck_total += c.luck
 		calm_total += c.calm
-	t.check(n == 16, "16 charms in the catalogue, one of them secret (%d)" % n)
+	t.check(n == 21, "21 charms in the catalogue, six of them secret (%d)" % n)
 	t.check(luck_total > 1.0 and calm_total > 0.5, "both luck and calm charms exist")
 	_done += 1
 

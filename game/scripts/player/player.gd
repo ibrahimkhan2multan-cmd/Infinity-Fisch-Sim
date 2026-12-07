@@ -39,6 +39,7 @@ var look_locked := false
 var swimming := false
 var _coyote := 0.0
 var _jump_buffer := 0.0
+var _air_jumps_used := 0
 var _swim_cooldown := 0.0
 var _swim_splash := 0.0
 var _ripple: MeshInstance3D
@@ -177,10 +178,17 @@ func _physics_process(delta: float) -> void:
 	else:
 		if not is_on_floor():
 			velocity.y -= 24.0 * delta
+		if is_on_floor():
+			_air_jumps_used = 0
 		if _jump_buffer > 0.0 and _coyote > 0.0:
-			velocity.y = JUMP_SPEED
+			velocity.y = JUMP_SPEED * Game.jump_mult()
 			_jump_buffer = 0.0
 			_coyote = 0.0
+		elif _jump_buffer > 0.0 and _air_jumps_used < Game.air_jumps():
+			velocity.y = JUMP_SPEED * Game.jump_mult()
+			_jump_buffer = 0.0
+			_air_jumps_used += 1
+			Sfx.play("click")
 	# keep the player out of the open sea (on foot or swimming)
 	var next := global_position + Vector3(velocity.x, 0, velocity.z) * delta
 	if not Terrain.passable(next.x, next.z):

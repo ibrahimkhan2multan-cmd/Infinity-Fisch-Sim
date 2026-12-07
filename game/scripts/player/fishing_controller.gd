@@ -364,9 +364,14 @@ func find_target(origin: Vector3, dir: Vector3, desired: float, max_range: float
 	var best: Array = []
 	var best_diff := 1e9
 	var d := 3.0
+	# inside a cave only that cave's pool counts (the ray must not reach the sea through the rock)
+	var in_cave := Terrain.cave_at(Vector2(origin.x, origin.z), 0.0)
 	while d <= max_range + 0.01:
 		var p := origin + dir * d
 		var wl := Terrain.water_level_at(p.x, p.z)
+		if not in_cave.is_empty() and Terrain.water_type_at(p.x, p.z) != String(in_cave["water"]):
+			d += 1.0
+			continue
 		if wl != -INF and Terrain.height_at(p.x, p.z) < wl - 0.3:
 			var diff := absf(d - desired)
 			if diff < best_diff:

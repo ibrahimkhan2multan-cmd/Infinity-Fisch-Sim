@@ -51,12 +51,12 @@ const STARFALL_HILL := Vector2(150, 512)   ## the observatory hill, on the side 
 const STARFALL_DAIS_Y := 4.4
 const STARFALL_WATER_R := 190.0
 ## Five more late-game islands in the outer corners of the world. The id doubles as the water type.
-const EXTRA_R := 52.0
+const EXTRA_R := 64.0
 const EXTRA_WATER_R := 100.0
 const EXTRA := [
-	{"id": "storm", "c": Vector2(-180, -560)},
+	{"id": "storm", "c": Vector2(-180, -545)},
 	{"id": "dune", "c": Vector2(520, -420)},
-	{"id": "ghost", "c": Vector2(-560, -430)},
+	{"id": "ghost", "c": Vector2(-548, -430)},
 	{"id": "jungle", "c": Vector2(-520, 440)},
 	{"id": "cloud", "c": Vector2(530, 430)},
 ]
@@ -156,7 +156,12 @@ static func height_at(x: float, z: float) -> float:
 	h = _flatten(h, p, STARFALL, 58.0, ISLAND_Y)
 	h = _flatten(h, p, STARFALL, 22.0, STARFALL_DAIS_Y)     # raised marble dais for the temple
 	for e: Dictionary in EXTRA:
-		h = _flatten(h, p, e["c"], 32.0, ISLAND_Y)
+		h = _flatten(h, p, e["c"], 44.0, ISLAND_Y)
+	for cv: Dictionary in caves():
+		h = _flatten(h, p, cv["c"], CAVE_R + 3.0, ISLAND_Y)
+		var dpool := p.distance_to(cv["pool"])
+		if dpool < CAVE_POOL_R + 3.0:
+			h = lerpf(h, CAVE_POOL_FLOOR, 1.0 - smoothstep(CAVE_POOL_R - 1.0, CAVE_POOL_R + 2.5, dpool))
 	var dsh := p.distance_to(STARFALL_HILL)
 	if dsh < 50.0:
 		h += 9.0 * exp(-(dsh * dsh) / (2.0 * 14.0 * 14.0))   # the observatory hill
@@ -194,6 +199,9 @@ static func _flatten(h: float, p: Vector2, c: Vector2, r: float, y: float) -> fl
 static func water_level_at(x: float, z: float) -> float:
 	var h := height_at(x, z)
 	var p := Vector2(x, z)
+	for cv: Dictionary in caves():
+		if p.distance_to(cv["pool"]) < CAVE_POOL_R + 1.0 and h < CAVE_POOL_LEVEL:
+			return CAVE_POOL_LEVEL
 	if p.distance_to(LAKE_C) < LAKE_R + 4.0 and h < LAKE_LEVEL:
 		return LAKE_LEVEL
 	var ri := river_info(x, z)
@@ -215,6 +223,9 @@ const PIER_COVE_R := 24.0
 static func water_type_at(x: float, z: float) -> String:
 	var h := height_at(x, z)
 	var p := Vector2(x, z)
+	for cv: Dictionary in caves():
+		if p.distance_to(cv["pool"]) < CAVE_POOL_R + 1.0 and h < CAVE_POOL_LEVEL:
+			return cv["water"]
 	if p.distance_to(LAKE_C) < LAKE_R + 4.0 and h < LAKE_LEVEL:
 		return "lake"
 	var ri := river_info(x, z)
@@ -255,7 +266,7 @@ static func depth_quality(x: float, z: float) -> float:
 	if wl == -INF:
 		return 0.0
 	var wt := water_type_at(x, z)
-	var norm := 5.0 if (wt == "lake" or wt == "river") else 70.0
+	var norm := 5.0 if (wt == "lake" or wt == "river" or wt.begins_with("cave_")) else 70.0
 	return clampf((wl - height_at(x, z)) / norm, 0.0, 1.0)
 
 
@@ -358,6 +369,39 @@ static func path_dist(x: float, z: float) -> float:
 	return best
 
 
+## ---- the five caves (one on each outer island, see CaveBuilder) ----
+const CAVE_DIST := 47.0        ## from the island centre to the middle of the cave
+const CAVE_R := 10.0           ## inner radius of the rock dome
+const CAVE_POOL_R := 4.2
+const CAVE_POOL_FLOOR := ISLAND_Y - 3.4
+const CAVE_POOL_LEVEL := ISLAND_Y - 0.7
+const CAVE_SIDES := {"storm": 1.0, "dune": -1.0, "ghost": 1.0, "jungle": -1.0, "cloud": 1.0}
+static var _caves: Array = []
+
+
+## One entry per cave: {id, water, island, c (dome centre), e (unit vector from the dome to
+## the island centre = the way in), pool (centre of the pool), side (unit vector across)}.
+static func caves() -> Array:
+	if not _caves.is_empty():
+		return _caves
+	for ex: Dictionary in EXTRA:
+		var c: Vector2 = ex["c"]
+		var home_dir := (Vector2(-20, 100) - c).normalized()
+		var cc := c + (-home_dir).rotated(deg_to_rad(80.0) * float(CAVE_SIDES[ex["id"]])) * CAVE_DIST
+		var e := (c - cc).normalized()
+		_caves.append({"id": ex["id"], "water": "cave_" + String(ex["id"]), "island": c, "c": cc, "e": e,
+			"pool": cc - e * 3.2, "side": Vector2(-e.y, e.x)})
+	return _caves
+
+
+## The cave whose dome contains this point (empty dictionary when outside every cave).
+static func cave_at(p: Vector2, margin := 0.0) -> Dictionary:
+	for cv: Dictionary in caves():
+		if p.distance_to(cv["c"]) < CAVE_R + margin:
+			return cv
+	return {}
+
+
 ## Ground colour of the five extra islands.
 static func _extra_color(id: String, x: float, z: float, h: float) -> Color:
 	var n := Util.hash01(int(floor(x / 5.0)) * 6151 + int(floor(z / 5.0)) * 32749)
@@ -398,6 +442,8 @@ static func biome_color(x: float, z: float, h: float) -> Color:
 	if p.distance_to(STARFALL) < STARFALL_R + 16.0 and h > 0.9:
 		var tile := (int(floor(x / 4.0)) + int(floor(z / 4.0))) % 2 == 0
 		return Color("8089b4") if tile else Color("6f79a6")
+	if not cave_at(p, 1.0).is_empty():
+		return Color("4a4650").lerp(Color("37333c"), Util.hash01(int(floor(x / 2.0)) * 6151 + int(floor(z / 2.0)) * 32749))
 	for e: Dictionary in EXTRA:
 		if p.distance_to(e["c"]) < EXTRA_R + 16.0 and h > 0.9:
 			return _extra_color(e["id"], x, z, h)

@@ -18,6 +18,7 @@ const ROWS := [
 	["mutation_strain", "Lucky Strain", 0, "+4% mutation chance (Shiny, Golden, Void ...)", 10, 0.04],
 	["fleet_foot", "Fleet Foot", 1, "+2% walking and running speed", 15, 0.02],
 	["strong_swimmer", "Strong Swimmer", 1, "+3% swimming speed", 10, 0.03],
+	["leaper", "Leaper", 1, "+3% jump power", 10, 0.03],
 	["deep_pockets", "Deep Pockets", 1, "+4 backpack slots", 15, 4.0],
 	["haggler", "Haggler", 2, "+1% price when you sell fish", 20, 0.01],
 	["quick_study", "Quick Study", 2, "+2% experience from everything", 15, 0.02],

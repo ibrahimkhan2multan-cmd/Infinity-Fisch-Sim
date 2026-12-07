@@ -428,7 +428,7 @@ func _chest(id: String, p: Vector2, kind: String, action := "chest", prompt := "
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var col := Color("ffd36a") if not (kind.begins_with("charm") or kind == "relic") else Color("9ae8ff")
+	var col := Color("ffd36a") if not (kind.begins_with("charm") or kind == "relic" or kind.begins_with("cave")) else Color("9ae8ff")
 	bm.albedo_color = Color(col.r, col.g, col.b, 0.22)
 	cm.material = bm
 	beam.mesh = cm

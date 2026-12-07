@@ -149,7 +149,7 @@ func _lists(t) -> void:
 		t.check(WorldDB.WATER_ORDER.has(id), "%s is in the collection / assistant water list" % id)
 	for w in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep", "reef", "ember", "blossom", "crystal", "starfall"]:
 		t.check(WorldDB.WATER_ORDER.has(w), "%s is still in the list" % w)
-	t.check(WorldDB.WATER_ORDER.size() == 17, "17 water types")
+	t.check(WorldDB.WATER_ORDER.size() == 22, "22 water types (12 seas + 5 island waters + 5 cave pools)")
 	# every water type has fish and a permit
 	for w in WorldDB.WATER_ORDER:
 		t.check(Data.fish_for_water(w).size() > 0, "%s has fish" % w)

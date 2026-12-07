@@ -25,13 +25,6 @@ func _init() -> void:
 	locations = WorldDB.build_locations()
 	upgrades = WorldDB.build_upgrades()
 	charms = CharmDB.build()
-	Dlc.apply_content(self)     # free DLC packs add their content here
-	rebuild_index()
-
-
-## Groups the fish by water (again after content was added).
-func rebuild_index() -> void:
-	_by_water = {}
 	for sp in fish.values():
 		for w in sp.waters:
 			if not _by_water.has(w):

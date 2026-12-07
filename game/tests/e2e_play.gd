@@ -602,30 +602,6 @@ func _run() -> void:
 	Game.rebirths = rb_keep["rebirths"]
 	Game.perks = rb_keep["perks"]
 
-	print("== free DLC screen")
-	var dlc_url_keep: String = Dlc.manifest_url
-	Dlc.manifest_url = "http://127.0.0.1:9/manifest.json"     # nothing listens here: must fail cleanly
-	session.open_panel("pause")
-	await frames(4)
-	check(_all_text(session.panels["pause"].content).contains("Free DLC"), "the pause menu has a Free DLC button")
-	check(_press_first(session.panels["pause"].content, "Free DLC"), "the Free DLC button opens the panel")
-	await frames(6)
-	var dlc_panel: PanelBase = session.panels["dlc"]
-	check(dlc_panel.visible, "the DLC panel is open")
-	check(_all_text(dlc_panel.content).contains("Check now") and _all_text(dlc_panel.content).contains("No DLC installed"), "it offers Check now and shows no DLC installed")
-	check(_press_first(dlc_panel.content, "Check now"), "Check now can be pressed")
-	var dlc_wait := 0.0
-	while dlc_wait < 8.0 and (Dlc.busy or Dlc.status == "" or Dlc.status.begins_with("Checking")):
-		await get_tree().create_timer(0.2).timeout
-		dlc_wait += 0.2
-	await frames(4)
-	check(Dlc.status.contains("Could not reach") and not Dlc.busy, "no server: a clear message and no hang (%s)" % Dlc.status)
-	check(_all_text(dlc_panel.content).contains("Could not reach"), "the panel shows the message")
-	dlc_panel.close_panel()
-	await frames(3)
-	Dlc.manifest_url = dlc_url_keep
-	Dlc.status = ""
-
 	print("== the Drowned Regalia")
 	var reg_keep: Dictionary = Game.flags.get("regalia", {}).duplicate(true)
 	var rods_keep: Array = Game.owned_rods.duplicate()

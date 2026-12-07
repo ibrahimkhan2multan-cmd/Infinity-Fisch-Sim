@@ -7,7 +7,6 @@ signal menu_requested
 signal journal_requested
 signal perks_requested
 signal rebirth_requested
-signal dlc_requested
 
 
 func _init() -> void:
@@ -32,9 +31,6 @@ func _populate(_t: int) -> void:
 	col.add_child(UI.button("Rebirth  (ready!)" if rb_ready else "Rebirth  (%d / %d)" % [Rebirth.count(), Rebirth.MAX_REBIRTHS], func():
 		close_panel()
 		rebirth_requested.emit(), true, Vector2(0, 76), UI.C_GOLD if rb_ready else UI.C_ACCENT))
-	col.add_child(UI.button("Free DLC", func():
-		close_panel()
-		dlc_requested.emit(), true, Vector2(0, 76), UI.C_GOOD))
 	if Mystery.started() or StarMystery.started() or Regalia.started():
 		col.add_child(UI.button("Mystery Journal", func():
 			close_panel()

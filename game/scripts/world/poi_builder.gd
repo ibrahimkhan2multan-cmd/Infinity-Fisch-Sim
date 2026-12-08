@@ -50,7 +50,7 @@ func build(p_world: Node3D, p_village: VillageBuilder) -> void:
 
 func apply_chest_state() -> void:
 	for id in chest_nodes:
-		if id == "vault" or id == "star_vault":
+		if id == "vault" or id == "star_vault" or id == "hollow_vault":
 			continue     # the mystery rewards are driven by apply_mystery_state
 		var n: Node3D = chest_nodes[id]
 		var open := Game.chest_is_open(id)

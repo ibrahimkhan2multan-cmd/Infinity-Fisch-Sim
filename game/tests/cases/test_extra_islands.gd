@@ -27,7 +27,7 @@ func _centres() -> Dictionary:
 
 
 func _placement(t) -> void:
-	t.check(Terrain.EXTRA.size() == 5, "five extra islands")
+	t.check(Terrain.EXTRA.size() == 6, "six extra islands (five themed ones and Hollowmaw)")
 	var all_centres: Array = [Terrain.BOG, Terrain.FROST, Terrain.TRENCH, Terrain.CORAL, Terrain.EMBER, Terrain.BLOSSOM, Terrain.CRYSTAL, Terrain.STARFALL]
 	var mine := _centres()
 	for id in IDS:
@@ -149,7 +149,7 @@ func _lists(t) -> void:
 		t.check(WorldDB.WATER_ORDER.has(id), "%s is in the collection / assistant water list" % id)
 	for w in ["shore", "lake", "river", "ocean", "swamp", "arctic", "deep", "reef", "ember", "blossom", "crystal", "starfall"]:
 		t.check(WorldDB.WATER_ORDER.has(w), "%s is still in the list" % w)
-	t.check(WorldDB.WATER_ORDER.size() == 22, "22 water types (12 seas + 5 island waters + 5 cave pools)")
+	t.check(WorldDB.WATER_ORDER.size() == 24, "24 water types (12 seas + 5 island waters + 5 cave pools + Hollowmaw and the Hollow Deep)")
 	# every water type has fish and a permit
 	for w in WorldDB.WATER_ORDER:
 		t.check(Data.fish_for_water(w).size() > 0, "%s has fish" % w)

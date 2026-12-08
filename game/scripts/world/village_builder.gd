@@ -29,6 +29,7 @@ func build(p_world: Node3D) -> void:
 	_island(Terrain.extra_center("ghost"), "ghost", "Wraith Isle Lantern Hamlet", "wraith_isle")
 	_island(Terrain.extra_center("jungle"), "jungle", "Emerald Canopy Treehouses", "emerald_canopy")
 	_island(Terrain.extra_center("cloud"), "cloud", "Cloudreach Sky Harbour", "cloudreach_isle")
+	_island(Terrain.extra_center("hollow"), "hollow", "Hollowmaw Landing", "hollowmaw_isle")
 
 
 # ---- helpers -------------------------------------------------------------------
@@ -420,13 +421,13 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 	_dock_boat(id, start, home_dir, 18.0)
 	_pier_extensions(end, yaw, 1.3)
 	var side := Vector2(-home_dir.y, home_dir.x)
-	_npc("Skipper %s" % {"bog": "Kai", "coral": "Mele", "frost": "Nora", "trench": "Tane", "ember": "Pele", "blossom": "Sora", "crystal": "Ilex", "starfall": "Lyra", "storm": "Brann", "dune": "Zahra", "ghost": "Morrow", "jungle": "Tupa", "cloud": "Aeris"}[id], "Ferry Captain",
+	_npc("Skipper %s" % {"bog": "Kai", "coral": "Mele", "frost": "Nora", "trench": "Tane", "ember": "Pele", "blossom": "Sora", "crystal": "Ilex", "starfall": "Lyra", "storm": "Brann", "dune": "Zahra", "ghost": "Morrow", "jungle": "Tupa", "cloud": "Aeris", "hollow": "Grim"}[id], "Ferry Captain",
 		end + Vector3(0, 0.15, 0) - Vector3(home_dir.x, 0, home_dir.y) * 1.2, yaw + PI, Color("2f6f8a"), Color("2f3a4a"), Color("f5f0e0"))
 	_interact_at(end + Vector3(0, 1.0, 0) - Vector3(home_dir.x, 0, home_dir.y) * 2.5, "Ferry", "ferry", 4.0)
 	var land_in := start - home_dir * 1.5
 	destinations[id] = {
 		"name": title, "pos": Vector3(land_in.x, maxf(_gy(land_in.x, land_in.y), 0.5) + 1.5, land_in.y),
-		"yaw": yaw + PI, "permit": permit, "fare": {"bog": 60, "coral": 100, "frost": 150, "trench": 350, "ember": 600, "blossom": 900, "crystal": 1100, "starfall": 1400, "storm": 1700, "dune": 2000, "ghost": 2400, "jungle": 2800, "cloud": 3300}[id],
+		"yaw": yaw + PI, "permit": permit, "fare": {"bog": 60, "coral": 100, "frost": 150, "trench": 350, "ember": 600, "blossom": 900, "crystal": 1100, "starfall": 1400, "storm": 1700, "dune": 2000, "ghost": 2400, "jungle": 2800, "cloud": 3300, "hollow": 3800}[id],
 	}
 	var title_label := Props.label(title.to_upper(), 1.1, Color("ffd36a"), 14)
 	title_label.position = Vector3(center.x, ISLAND_SIGN_Y, center.y)
@@ -451,13 +452,14 @@ func _island(center: Vector2, id: String, title: String, permit: String) -> void
 		vol.name = "Volcano"
 	var market_names := {"bog": "Bog Fish Stand", "coral": "Coral Fish Stand", "frost": "Frostfin Fish Stand", "trench": "Trench Fish Stand", "ember": "Ember Fish Stand",
 		"blossom": "Blossom Fish Stand", "crystal": "Crystal Fish Stand", "starfall": "Starfall Fish Stand",
-		"storm": "Stormbreak Fish Stand", "dune": "Sunscar Fish Stand", "ghost": "Wraith Fish Stand", "jungle": "Canopy Fish Stand", "cloud": "Cloudreach Fish Stand"}
+		"storm": "Stormbreak Fish Stand", "dune": "Sunscar Fish Stand", "ghost": "Wraith Fish Stand", "jungle": "Canopy Fish Stand", "cloud": "Cloudreach Fish Stand", "hollow": "Hollowmaw Fish Stand"}
 	var market_colors := {"bog": Color("55663a"), "coral": Color("2fb8a8"), "frost": Color("3a6ea5"), "trench": Color("a8386a"), "ember": Color("c9482a"),
 		"blossom": Color("f08ab4"), "crystal": Color("8a5aff"), "starfall": Color("e8c24a"),
-		"storm": Color("4a6a8a"), "dune": Color("d9a23a"), "ghost": Color("7fa8a0"), "jungle": Color("2f9a4a"), "cloud": Color("9ac0f0")}
+		"storm": Color("4a6a8a"), "dune": Color("d9a23a"), "ghost": Color("7fa8a0"), "jungle": Color("2f9a4a"), "cloud": Color("9ac0f0"), "hollow": Color("5a6a76")}
 	# (on Starfall the Star Temple altar stands at the very centre, so the stall goes to the side)
 	_market_stand(center + (side * 26.0 if id == "starfall" else Vector2(2, 3)), market_names[id], market_colors[id])
-	_island_services(center, home_dir, id, start, side)
+	if id != "hollow":     # Hollowmaw Isle is a wild island: just a landing, a stand and the tunnel
+		_island_services(center, home_dir, id, start, side)
 	IslandDecor.build(self, id, center, home_dir, start)
 
 

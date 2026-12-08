@@ -79,6 +79,7 @@ func build(parent: Node3D) -> void:
 		"ghost": [Color(0.55, 0.72, 0.7, 0.8), Color(0.22, 0.34, 0.4, 0.92)],
 		"jungle": [Color(0.18, 0.62, 0.42, 0.8), Color(0.04, 0.3, 0.22, 0.9)],
 		"cloud": [Color(0.82, 0.9, 1.0, 0.76), Color(0.55, 0.7, 0.95, 0.86)],
+		"hollow": [Color(0.3, 0.42, 0.46, 0.84), Color(0.08, 0.14, 0.18, 0.94)],
 	}
 	for e: Dictionary in Terrain.EXTRA:
 		var cols: Array = extra_cols[e["id"]]

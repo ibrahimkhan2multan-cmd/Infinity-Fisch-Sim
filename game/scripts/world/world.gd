@@ -16,6 +16,7 @@ var scatter: Scatter
 var village: VillageBuilder
 var pois: PoiBuilder
 var caves: CaveBuilder
+var realm: RealmBuilder
 var weather_fx: WeatherFX
 var customers: CustomerManager
 var destinations: Dictionary = {}
@@ -63,6 +64,8 @@ func build_async() -> void:
 	pois.build(self, village)
 	caves = CaveBuilder.new()
 	caves.build(self, pois)
+	realm = RealmBuilder.new()
+	realm.build(self, pois)
 	_spawn_smoke()
 	_spawn_tanks()
 	village.apply_pier_upgrades()
@@ -102,9 +105,12 @@ func _spawn_player() -> void:
 	player.name = "Player"
 	add_child(player)
 	var pos := START_POS
+	if Hollow.inside():
+		# trapped in the Hollow Deep: come back where you were, or at the arrival island
+		pos = Vector3(Hollow.ARRIVAL_POS.x, 3.4, Hollow.ARRIVAL_POS.y)
 	if Game.player_pos.size() == 3:
 		var p := Vector3(float(Game.player_pos[0]), float(Game.player_pos[1]), float(Game.player_pos[2]))
-		if Terrain.walkable(p.x, p.z) and p.y > -1.0:
+		if Terrain.walkable(p.x, p.z) and p.y > -1.0 and (not Hollow.inside() or Terrain.in_realm(p.x, p.z)):
 			pos = p + Vector3(0, 0.6, 0)
 	pos.y = maxf(pos.y, Terrain.height_at(pos.x, pos.z) + 0.6)
 	player.teleport(pos, 0.0)

@@ -14,6 +14,8 @@ var follow: Node3D = null            ## camera/player: sky dome and clouds track
 var view_far := 380.0
 
 var _stars: MeshInstance3D
+## True while the follow target is inside the Hollow Deep (set every frame).
+var underground := false
 var _star_mat: ShaderMaterial
 var _cloud_time := 0.0
 var _fog := 0.0006
@@ -160,8 +162,21 @@ func _process(delta: float) -> void:
 		water.set_waves(_wave)
 		water.set_dim(lerpf(0.32, 1.0, dd) * (1.0 - 0.25 * _dark))
 
+	# underground (the Hollow Deep): no sun, a dim teal glow, no weather
+	underground = follow != null and is_instance_valid(follow) and Terrain.in_realm(follow.global_position.x, follow.global_position.z)
+	if underground:
+		sun.light_energy = 0.0
+		env.ambient_light_color = Color(0.2, 0.34, 0.4)
+		env.ambient_light_energy = 0.85
+		env.fog_light_color = Color(0.05, 0.1, 0.12)
+		env.fog_density = 0.004
+		_star_mat.set_shader_parameter("intensity", 0.0)
+		_flash = 0.0
+		_thunder_in = -1.0
+		_next_lightning = 20.0
+
 	# lightning
-	if Clock.weather == "storm":
+	if Clock.weather == "storm" and not underground:
 		_next_lightning -= delta
 		if _next_lightning <= 0.0:
 			_flash = 1.0

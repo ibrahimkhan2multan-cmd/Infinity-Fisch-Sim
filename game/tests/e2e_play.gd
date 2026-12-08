@@ -1006,6 +1006,187 @@ func _run() -> void:
 	player.teleport(Vector3(-20, 3.2, 142), PI)
 	await frames(10)
 
+	print("== Hollowmaw Isle and the Hollow Deep")
+	var hk_permits: Array = Game.permits.duplicate()
+	var hk_level: int = Game.level
+	var hk_money: int = Game.money
+	var hk_flags: Dictionary = Game.flags.duplicate(true)
+	var hk_rods: Array = Game.owned_rods.duplicate()
+	var hk_rod: String = Game.rod
+	var hk_fish: Array = Game.fish.duplicate(true)
+	check(session.world.destinations.has("hollow"), "Hollowmaw Isle is a ferry destination")
+	var hmd: Dictionary = session.world.destinations["hollow"]
+	check(hmd.get("permit", "") == "hollowmaw_isle" and int(hmd.get("fare", 0)) >= 3000, "the ferry asks for the Hollowmaw permit and a fare")
+	check(session.world.get_node_or_null("HollowmawTunnel") != null and session.world.get_node_or_null("SealBoulders") != null, "the tunnel mountain and the falling boulders are built")
+	check(session.world.get_node_or_null("HollowDeep") != null and session.world.get_node("HollowDeep").get_node_or_null("RealmFloor") != null and session.world.get_node("HollowDeep").get_node_or_null("RealmDome") != null, "the Hollow Deep (floor, dome) is built")
+	check(session.world.realm.stones.size() == 3, "the three question stones stand in the Deep")
+	Game.permits = []
+	Game.level = Game.MAX_LEVEL
+	Game.money = 1000000
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(10)
+	var hf_pos2 := player.global_position
+	session._travel("hollow")
+	await frames(10)
+	check(player.global_position.distance_to(hf_pos2) < 5.0, "no permit: the ferry does not sail to Hollowmaw")
+	# standing at the tunnel without the permit
+	var hfront := Hollow.mouth_front()
+	player.teleport(Vector3(hfront.x, Terrain.height_at(hfront.x, hfront.y) + 0.3, hfront.y), 0.0)
+	await frames(25)
+	var hhit_it: Interactable = player.nearest
+	check(hhit_it != null and hhit_it.action == "hollow_enter", "at the tunnel mouth the button says 'Enter the tunnel'")
+	var hbefore_pos := player.global_position
+	session.world.interact(hhit_it)
+	await frames(20)
+	check(player.global_position.distance_to(hbefore_pos) < 3.0 and not Terrain.in_realm(player.global_position.x, player.global_position.z), "without the permit the tunnel refuses you")
+	# with the permit: the cinematic
+	Game.permits.append("hollowmaw_isle")
+	session.world.interact(hhit_it)
+	await frames(10)
+	var saw_boulders := false
+	var hwait := 0.0
+	while hwait < 20.0 and not Terrain.in_realm(player.global_position.x, player.global_position.z):
+		await get_tree().create_timer(0.25).timeout
+		hwait += 0.25
+		if session.world.get_node("SealBoulders").visible:
+			saw_boulders = true
+	check(saw_boulders, "the entrance cinematic drops the boulders over the tunnel")
+	check(Terrain.in_realm(player.global_position.x, player.global_position.z), "the cinematic ends inside the Hollow Deep (%.1f s)" % hwait)
+	await get_tree().create_timer(4.0).timeout
+	await frames(40)
+	check(Hollow.entered() and Hollow.inside() and Hollow.trapped(), "you are trapped in the Deep")
+	check(not session._busy and player.movement_enabled, "you can move again after the cinematic")
+	check(session.world.sky.underground, "underground: the sky controller switches to cave lighting")
+	check(session.hud._place.text == "The Hollow Deep", "the HUD names the place: %s" % session.hud._place.text)
+	check(player.is_on_floor() and player.global_position.y > 2.0, "you stand on the arrival island (y %.1f)" % player.global_position.y)
+	# the way out is shut
+	var hpre_exit := player.global_position
+	session._on_interacted("hollow_exit", {})
+	await frames(20)
+	check(player.global_position.distance_to(hpre_exit) < 3.0 and Hollow.inside(), "the sealed tunnel does not let you out")
+	# the Warden talks
+	player.teleport(Vector3(Hollow.WARDEN_POS.x + 1.5, Terrain.height_at(Hollow.WARDEN_POS.x, Hollow.WARDEN_POS.y) + 0.3, Hollow.WARDEN_POS.y + 1.5), 0.0)
+	await frames(25)
+	var hnear_w: Interactable = player.nearest
+	check(hnear_w != null and hnear_w.action == "hollow_warden", "next to the Warden you can speak to him")
+	session.world.interact(hnear_w)
+	await frames(10)
+	check(session.is_panel_open() and _has_text(session._open, "keys"), "the Warden explains the three keys")
+	session._open.close_panel()
+	await frames(5)
+	# swimming and fishing in the lake
+	var hlakep := Terrain.REALM_C + Vector2(30, 10)
+	player.teleport(Vector3(hlakep.x, 0.5, hlakep.y), 0.0)
+	await frames(60)
+	check(player.swimming, "dropped into the lake you swim")
+	var hshore := Terrain.realm_island("gate")["c"] as Vector2
+	var hcast_from := Vector3(hshore.x, Terrain.ISLAND_Y + 1.5, hshore.y - 20.0)
+	var hlake_hit: Array = player.fishing.find_target(hcast_from, Vector3(0, -0.22, -1).normalized(), 10.0, 30.0)
+	check(not hlake_hit.is_empty() and Terrain.water_type_at(hlake_hit[0].x, hlake_hit[0].z) == "hollow_deep", "casting from the arrival island lands in the Hollow Deep")
+	var hcaught := {}
+	for i in 60:
+		var cf := FishLogic.roll_catch("hollow_deep", 2.0, 0.0, 12.0, "clear")
+		if not cf.is_empty():
+			hcaught[str(cf["sp"])] = true
+	var all_deep := true
+	for sp_id in hcaught:
+		all_deep = all_deep and (Data.fish[sp_id] as DataTypes.FishSpecies).waters.has("hollow_deep")
+	check(not hcaught.is_empty() and all_deep, "catches in the Deep are Deep fish (%d kinds in 60 rolls)" % hcaught.size())
+	# solve it through the real stones and seal panels
+	Game.fish.clear()
+	Hollow.reset_waits()
+	for k in ["tide", "ember"]:
+		var hsp: Vector2 = Hollow.STONES[k]["pos"]
+		player.teleport(Vector3(hsp.x, Terrain.height_at(hsp.x, hsp.y) + 0.3, hsp.y + 2.5), 0.0)
+		await frames(25)
+		var hsit: Interactable = player.nearest
+		check(hsit != null and hsit.action == "hollow_stone", "next to the %s stone you can examine it" % k)
+		session.world.interact(hsit)
+		await frames(8)
+		check(session.is_panel_open() and _has_text(session._open, "?"), "the %s stone opens its question" % k)
+		session._open.close_panel()
+		await frames(4)
+		Hollow.reset_waits()
+		check(Hollow.answer_stone(k, Hollow.stone_answer_index(k))["ok"] and Hollow.has_key(k), "the right answer gives the %s key" % k)
+	var hep: Vector2 = Hollow.STONES["echo"]["pos"]
+	player.teleport(Vector3(hep.x, Terrain.height_at(hep.x, hep.y) + 0.3, hep.y + 2.5), 0.0)
+	await frames(25)
+	session.world.interact(player.nearest)
+	await frames(8)
+	check(session.is_panel_open() and _has_text(session._open, "Offer a fish"), "the Echo stone asks for a Deep fish")
+	session._open.close_panel()
+	await frames(4)
+	Game.add_fish(FishLogic.make_fish("lantern_pike", 5.0))
+	check(Hollow.offer_fish()["ok"] and Hollow.all_keys(), "a Deep fish buys the Echo key")
+	check(not world_node_visible(session.world.realm.exit_glow), "the way out is dark while the Seal holds")
+	var hseal := Hollow.SEAL_POS
+	player.teleport(Vector3(hseal.x, Terrain.height_at(hseal.x, hseal.y) + 0.3, hseal.y - 3.0), 0.0)
+	await frames(25)
+	var hseal_near: Interactable = player.nearest
+	check(hseal_near != null and hseal_near.action == "hollow_seal", "at the Seal you can examine it")
+	session.world.interact(hseal_near)
+	await frames(8)
+	check(session.is_panel_open() and _has_text(session._open, "Place"), "with all three keys the Seal offers sockets")
+	session._open.close_panel()
+	await frames(4)
+	check(not Hollow.place_key("tide")["ok"], "a wrong order is refused")
+	for k in Hollow.ORDER:
+		Hollow.place_key(k)
+	await frames(10)
+	check(Hollow.seal_open(), "the right order breaks the Seal")
+	await get_tree().create_timer(2.6).timeout
+	await frames(5)
+	check(not session.world.realm.seal_rocks.visible and session.world.realm.exit_glow.visible, "the rocks crumble away and the tunnel glows")
+	check(session.world.realm.seal_body.collision_layer == 0, "the Seal no longer blocks the way")
+	var hvault: Node3D = session.world.pois.chest_nodes["hollow_vault"]
+	check(hvault.visible, "the God Rod chest has risen")
+	player.teleport(Vector3(Hollow.CHEST_POS.x, Terrain.height_at(Hollow.CHEST_POS.x, Hollow.CHEST_POS.y) + 0.3, Hollow.CHEST_POS.y + 1.2), 0.0)
+	await frames(25)
+	var hvit: Interactable = player.nearest
+	check(hvit != null and hvit.action == "hollow_vault", "next to the chest you can open it")
+	session.world.interact(hvit)
+	await frames(8)
+	check(Game.owned_rods.has("god_rod") and Game.rod == "god_rod" and Hollow.done(), "the chest gives and equips the Rod of the Hollow God")
+	check(absf(Game.fishing_stat("luck", false) - (Data.rods["god_rod"] as DataTypes.Rod).luck - Rebirth.luck() - Game.charm_total("luck") - Game.perk_bonus("fortune") - Game.buff_amount("luck")) < 0.01, "the rod's luck is what the game uses")
+	# now walk out through the tunnel
+	player.teleport(Vector3(hseal.x, Terrain.height_at(hseal.x, hseal.y) + 0.3, hseal.y - 3.0), 0.0)
+	await frames(25)
+	var hexit_it: Interactable = player.nearest
+	check(hexit_it != null and hexit_it.action == "hollow_exit", "at the open tunnel the button says 'Leave through the tunnel'")
+	session.world.interact(hexit_it)
+	var hwait3 := 0.0
+	while hwait3 < 15.0 and Terrain.in_realm(player.global_position.x, player.global_position.z):
+		await get_tree().create_timer(0.25).timeout
+		hwait3 += 0.25
+	await get_tree().create_timer(2.0).timeout
+	check(not Terrain.in_realm(player.global_position.x, player.global_position.z) and not Hollow.inside(), "the exit cinematic brings you back to Hollowmaw Isle")
+	check(Vector2(player.global_position.x, player.global_position.z).distance_to(Hollow.mouth_front()) < 6.0, "you come out in front of the tunnel")
+	check(not session.world.get_node("SealBoulders").visible, "the boulders are gone")
+	await frames(40)
+	check(not session.world.sky.underground, "daylight again")
+	# going back in later is a short trip with no trap
+	player.teleport(Vector3(hfront.x, Terrain.height_at(hfront.x, hfront.y) + 0.3, hfront.y), 0.0)
+	await frames(25)
+	session.world.interact(player.nearest)
+	var hwait4 := 0.0
+	while hwait4 < 15.0 and not Terrain.in_realm(player.global_position.x, player.global_position.z):
+		await get_tree().create_timer(0.25).timeout
+		hwait4 += 0.25
+	await get_tree().create_timer(2.0).timeout
+	check(Terrain.in_realm(player.global_position.x, player.global_position.z) and not Hollow.trapped(), "you can go back in whenever you like, and the exit stays open")
+	check(hwait4 < 8.0, "the second trip is shorter than the first (%.1f s)" % hwait4)
+	# restore
+	Game.permits = hk_permits
+	Game.level = hk_level
+	Game.money = hk_money
+	Game.flags = hk_flags
+	Game.owned_rods = hk_rods
+	Game.rod = hk_rod
+	Game.fish = hk_fish
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(30)
+	session.world.realm.apply_state()
+
 	print("== late islands: scenery, ferry stops, permits")
 	var late := [["blossom", Terrain.BLOSSOM, "ToriiGate"], ["crystal", Terrain.CRYSTAL, "CrystalArch"], ["starfall", Terrain.STARFALL, "StarTemple"]]
 	for li in late:
@@ -1387,3 +1568,7 @@ func _press_first(node: Node, needle: String) -> bool:
 		if _press_first(c, needle):
 			return true
 	return false
+
+
+func world_node_visible(n: Node3D) -> bool:
+	return n != null and n.visible

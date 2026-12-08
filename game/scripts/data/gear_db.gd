@@ -47,6 +47,7 @@ static func build_rods() -> Dictionary:
 	var shop := out.duplicate()   # only the rods that are sold; the secret rods are measured against these
 	out["relic_rod"] = _relic_rod(shop)
 	out["regalia_rod"] = _regalia_rod(shop)
+	out["god_rod"] = _god_rod(shop)
 	for r in CAVE_RODS:
 		var cr := DataTypes.Rod.new()
 		cr.id = r[0]
@@ -101,6 +102,23 @@ static func _regalia_rod(shop: Dictionary) -> DataTypes.Rod:
 	rod.resilience = 1.0
 	rod.color = Color("ffd86b")
 	rod.desc = "Forged from the five pieces of the Drowned King's regalia. 6x the luck, lure and size of the best rod you can buy."
+	return rod
+
+
+## The reward of the Hollow Seal mystery: 20x the luck, lure and size of the best rod you can buy.
+static func _god_rod(shop: Dictionary) -> DataTypes.Rod:
+	var rod := _relic_rod(shop)
+	rod.id = "god_rod"
+	rod.name = "Rod of the Hollow God"
+	rod.price = 99999999
+	rod.luck = rod.luck / 3.0 * 20.0
+	rod.lure = rod.lure / 3.0 * 20.0
+	rod.size_bonus = rod.size_bonus / 3.0 * 20.0
+	rod.control = 1.0
+	rod.resilience = 1.0
+	rod.cast_range = GearDB.MAX_CAST_RANGE
+	rod.color = Color("fff3a0")
+	rod.desc = "Won in the Hollow Deep. 20x the luck, lure and size of the best rod you can buy."
 	return rod
 
 

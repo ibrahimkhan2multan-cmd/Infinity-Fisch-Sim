@@ -188,6 +188,16 @@ func _on_interacted(action: String, data: Dictionary) -> void:
 		"astra": _open_mystery("astra")
 		"maren": _open_mystery("maren")
 		"altar": _open_mystery("altar")
+		"hollow_enter": _hollow_enter()
+		"hollow_exit": _hollow_exit()
+		"hollow_stone": _open_mystery("hollow_stone", str(data.get("id", "")))
+		"hollow_warden": _open_mystery("hollow_warden")
+		"hollow_seal": _open_mystery("hollow_seal")
+		"hollow_vault":
+			var hc := Hollow.claim_reward()
+			if hc != "":
+				hud.toast(hc, "rare")
+			world.realm.apply_state()
 		"star_vault":
 			var tc := StarMystery.claim_reward()
 			if tc != "":
@@ -239,6 +249,133 @@ func _rest() -> void:
 	hud.toast("You slept until morning. Game saved.", "good")
 	touch.enabled = true
 	world.player.movement_enabled = true
+	_busy = false
+
+
+# ---- the Hollow Deep: tunnel cinematics ------------------------------------------------
+
+## Shakes the camera for `seconds` (a rumble). Returns the tween so the caller can await it.
+func _camera_shake(seconds: float, amp: float) -> Tween:
+	var cam := world.player.camera
+	var tw := create_tween()
+	tw.tween_method(func(f: float):
+		var k := amp * (1.0 - f)
+		cam.h_offset = randf_range(-k, k)
+		cam.v_offset = randf_range(-k, k), 0.0, 1.0, seconds)
+	tw.tween_callback(func():
+		cam.h_offset = 0.0
+		cam.v_offset = 0.0)
+	return tw
+
+
+## A big title in the middle of the screen that fades in and out.
+func _title_card(text: String, sub_text: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 80
+	add_child(layer)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(box)
+	for pair in [[text, 56, Color("9affe0")], [sub_text, 24, Color("d8e8f0")]]:
+		var l := Label.new()
+		l.text = pair[0]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", pair[1])
+		l.add_theme_color_override("font_color", pair[2])
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 8)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(l)
+	box.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(box, "modulate:a", 1.0, 0.9)
+	tw.tween_interval(1.8)
+	tw.tween_property(box, "modulate:a", 0.0, 1.0)
+	tw.tween_callback(layer.queue_free)
+
+
+func _hollow_enter() -> void:
+	if _busy:
+		return
+	if not Hollow.has_permit():
+		var loc: DataTypes.Location = Data.locations[Hollow.PERMIT]
+		hud.toast("The tunnel is closed to you. It needs the %s permit (level %d, %s) from the Fishing Guild." % [loc.name, loc.level_req, Util.money(loc.cost)], "bad")
+		Sfx.play("error")
+		return
+	_busy = true
+	touch.enabled = false
+	var player := world.player
+	player.movement_enabled = false
+	if player.fishing.state != FishingController.State.IDLE:
+		player.fishing.cancel()
+	var first := not Hollow.entered()
+	if first:
+		hud.toast("Cold air breathes out of the dark. You step into the tunnel...", "info")
+		Sfx.play("cine_rise")
+		await _fade_to(0.55, 1.4)
+		# the mountain shakes and rocks fall behind you
+		var seal := world.get_node_or_null("SealBoulders") as Node3D
+		Sfx.play("cine_boom")
+		var shake: Tween = _camera_shake(2.6, 0.22)
+		if seal != null:
+			seal.visible = true
+			var i := 0
+			for b in seal.get_children():
+				var rest_y: float = (b as Node3D).position.y
+				(b as Node3D).position.y = rest_y + 18.0
+				var tw := create_tween()
+				tw.tween_interval(0.12 * float(i))
+				tw.tween_property(b, "position:y", rest_y, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				i += 1
+		await shake.finished
+		Sfx.play("thunder", 0.9)
+		hud.toast("The way back is sealed by fallen rock!", "bad")
+		await get_tree().create_timer(1.2).timeout
+	await _fade_to(1.0, 1.0)
+	Hollow.enter()
+	var ap := Hollow.ARRIVAL_POS
+	player.teleport(Vector3(ap.x, Terrain.height_at(ap.x, ap.y) + 1.5, ap.y), PI)
+	await get_tree().create_timer(0.8).timeout
+	if first:
+		_title_card("THE HOLLOW DEEP", "Find a way out.")
+		Sfx.play("cine_reveal")
+	await _fade_to(0.0, 1.4)
+	if first:
+		hud.toast("Speak to the Warden on this island. The Mystery Journal (Pause menu) keeps track.", "info")
+	Save.save_game(true)
+	touch.enabled = true
+	player.movement_enabled = true
+	_busy = false
+
+
+func _hollow_exit() -> void:
+	if _busy:
+		return
+	if not Hollow.seal_open():
+		hud.toast("Fallen rock blocks the tunnel. Break the Seal first.", "bad")
+		Sfx.play("error")
+		return
+	_busy = true
+	touch.enabled = false
+	var player := world.player
+	player.movement_enabled = false
+	if player.fishing.state != FishingController.State.IDLE:
+		player.fishing.cancel()
+	await _fade_to(1.0, 1.0)
+	Hollow.leave()
+	var seal := world.get_node_or_null("SealBoulders") as Node3D
+	if seal != null:
+		seal.visible = false
+	var fr := Hollow.mouth_front()
+	player.teleport(Vector3(fr.x, Terrain.height_at(fr.x, fr.y) + 1.5, fr.y), atan2(Hollow.home_dir().x, Hollow.home_dir().y))
+	await get_tree().create_timer(0.7).timeout
+	await _fade_to(0.0, 1.2)
+	hud.toast("Daylight. You are back on Hollowmaw Isle.", "good")
+	Save.save_game(true)
+	touch.enabled = true
+	player.movement_enabled = true
 	_busy = false
 
 

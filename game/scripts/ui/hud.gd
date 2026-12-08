@@ -338,6 +338,8 @@ func _process(delta: float) -> void:
 
 func _place_name(p: Vector3) -> String:
 	var pos := Vector2(p.x, p.z)
+	if Terrain.in_realm(p.x, p.z):
+		return "The Hollow Deep"
 	var best := "Wilderness"
 	var bd := 1e9
 	var spots := {
@@ -346,7 +348,7 @@ func _place_name(p: Vector3) -> String:
 		"Abyss Trench Isle": Terrain.TRENCH, "Coral Atoll": Terrain.CORAL, "Ember Isle": Terrain.EMBER,
 		"Blossom Isle": Terrain.BLOSSOM, "Crystal Isle": Terrain.CRYSTAL, "Starfall Isle": Terrain.STARFALL,
 		"Stormbreak Isle": Terrain.extra_center("storm"), "Sunscar Dunes": Terrain.extra_center("dune"), "Wraith Isle": Terrain.extra_center("ghost"),
-		"Emerald Canopy": Terrain.extra_center("jungle"), "Cloudreach Isle": Terrain.extra_center("cloud"),
+		"Emerald Canopy": Terrain.extra_center("jungle"), "Cloudreach Isle": Terrain.extra_center("cloud"), "Hollowmaw Isle": Terrain.extra_center("hollow"),
 	}
 	for k in spots:
 		var d := pos.distance_to(spots[k])

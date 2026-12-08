@@ -40,6 +40,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if follow and is_instance_valid(follow):
 		global_position = follow.global_position + Vector3(0, 17.0, 0)
+		_rain.visible = not Terrain.in_realm(follow.global_position.x, follow.global_position.z)
 
 
 func _refresh() -> void:

@@ -22,7 +22,7 @@ static func build(vb: VillageBuilder, id: String, center: Vector2, home_dir: Vec
 		"blossom": _blossom(vb, center, home_dir, landing)
 		"crystal": _crystal(vb, center, home_dir, landing)
 		"starfall": _starfall(vb, center, home_dir, landing)
-		"storm", "dune", "ghost", "jungle", "cloud": IslandDecorExtra.build(vb, id, center, home_dir, landing)
+		"storm", "dune", "ghost", "jungle", "cloud", "hollow": IslandDecorExtra.build(vb, id, center, home_dir, landing)
 
 
 # ---- shared helpers ---------------------------------------------------------------

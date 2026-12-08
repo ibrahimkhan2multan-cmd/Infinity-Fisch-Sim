@@ -27,7 +27,7 @@ class FishSpecies extends RefCounted:
 
 	func is_salt() -> bool:
 		for w in waters:
-			if w in ["shore", "ocean", "deep", "swamp", "arctic", "reef", "ember", "blossom", "crystal", "starfall", "storm", "dune", "ghost", "jungle", "cloud"]:
+			if w in ["shore", "ocean", "deep", "swamp", "arctic", "reef", "ember", "blossom", "crystal", "starfall", "storm", "dune", "ghost", "jungle", "cloud", "hollow"]:
 				return true
 		return false
 

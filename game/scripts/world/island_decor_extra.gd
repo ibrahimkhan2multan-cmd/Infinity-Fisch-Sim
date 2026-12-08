@@ -15,6 +15,7 @@ static func build(vb: VillageBuilder, id: String, center: Vector2, home_dir: Vec
 		"ghost": _ghost(vb, rng, center, home_dir, landing)
 		"jungle": _jungle(vb, rng, center, home_dir, landing)
 		"cloud": _cloud(vb, rng, center, home_dir, landing)
+		"hollow": _hollow(vb, rng, center, home_dir, landing)
 
 
 ## Scatters merged props (one mesh, one collision body) over the island away from the pier walk.
@@ -256,3 +257,64 @@ static func _cloud(vb: VillageBuilder, rng: RandomNumberGenerator, center: Vecto
 	gmi.rotation.y = atan2(home_dir.x, home_dir.y)
 	IslandDecor._particles(vb, Vector3(center.x, 12.0, center.y), Vector3(60, 8, 60), Color(1.0, 1.0, 1.0, 0.45), 60,
 		Vector3(0, 0.15, 0), 0.4, 0.8, 14.0)
+
+
+# ---- Hollowmaw Isle: grey rock, glowing moss and the tunnel to the Hollow Deep ----------
+
+static func _hollow(vb: VillageBuilder, rng: RandomNumberGenerator, center: Vector2, home_dir: Vector2, landing: Vector2) -> void:
+	_field(vb, "GreySpires", center, landing, rng, 26, 14.0, 60.0, 0.0, func(r: RandomNumberGenerator) -> Array:
+		var b := MeshBuilder.new()
+		var h := r.randf_range(2.5, 7.0)
+		b.cone(Vector3.ZERO, r.randf_range(0.9, 1.7), h, 6, Color("4c5660").lerp(Color("3a434c"), r.randf()))
+		return [b, Vector3(1.6, h * 0.7, 1.6)])
+	_field(vb, "GlowMoss", center, landing, rng, 34, 10.0, 60.0, 1.5, func(r: RandomNumberGenerator) -> Array:
+		var b := MeshBuilder.new()
+		b.sphere(Vector3(0, 0.15, 0), r.randf_range(0.5, 1.0), Color("6affd0"), 6, 4, Vector3(1.4, 0.4, 1.2))
+		return [b, Vector3.ZERO])
+	# the mountain with the tunnel, on the side away from the pier
+	var mp := Hollow.mouth_pos()
+	var yaw := atan2(home_dir.x, home_dir.y)
+	var m := MeshBuilder.new()
+	m.ellipsoid(Vector3(0, 4.0, -13.0), Vector3(17.0, 12.0, 15.0), Color("49535d"), Color("49535d"), 12, 7)
+	for sx: float in [-1.0, 1.0]:
+		m.cylinder(Vector3(sx * 5.4, 0, -0.6), 1.9, 1.6, 8.0, 7, Color("56616c"))
+		m.sphere(Vector3(sx * 5.4, 8.0, -0.6), 2.0, Color("56616c"), 6, 4, Vector3(1, 0.8, 1))
+	m.box(Vector3(0, 8.4, -0.6), Vector3(12.6, 2.0, 3.0), Color("56616c"))
+	m.box(Vector3(0, 3.6, -3.2), Vector3(8.6, 7.4, 0.5), Color("05080a"))      ## the dark opening
+	var mi := _place(vb, m, mp, "HollowmawTunnel", [
+		[Vector3(0, 6.0, -13.0), Vector3(30.0, 12.0, 20.0)],
+		[Vector3(-5.4, 4.0, -0.6), Vector3(3.6, 8.0, 3.6)], [Vector3(5.4, 4.0, -0.6), Vector3(3.6, 8.0, 3.6)]])
+	mi.rotation.y = yaw
+	# glowing runes over the opening
+	var runes := MeshBuilder.new()
+	for i in 5:
+		runes.box(Vector3((float(i) - 2.0) * 1.6, 8.5, 1.0), Vector3(0.7, 0.9, 0.12), Color("7affd8"))
+	var rmi := _place(vb, runes, mp, "TunnelRunes", [], 2.0)
+	rmi.rotation.y = yaw
+	# the boulders that fall behind you (hidden until the entrance cinematic)
+	var seal := Node3D.new()
+	seal.name = "SealBoulders"
+	seal.position = Vector3(mp.x, Terrain.height_at(mp.x, mp.y), mp.y)
+	seal.rotation.y = yaw
+	var bi := 0
+	for bx: float in [-3.2, 0.0, 3.2]:
+		for by: float in [0.9, 3.2, 5.4]:
+			var bm := MeshBuilder.new()
+			var bs := 1.5 + 0.35 * float((bi * 7) % 3)
+			bm.sphere(Vector3.ZERO, bs, Color("5a646e").lerp(Color("3a424a"), float(bi % 4) * 0.25), 7, 5, Vector3(1.1, 0.9, 1.0))
+			var bmi := MeshInstance3D.new()
+			bmi.mesh = bm.build()
+			bmi.position = Vector3(bx, by, -1.2)
+			bmi.name = "Boulder%d" % bi
+			seal.add_child(bmi)
+			bi += 1
+	seal.visible = false
+	vb.world.add_child(seal)
+	var sign := Props.label("THE HOLLOW TUNNEL  -  permit: level 30, $100,000", 0.62, Color("9affe0"), 12)
+	sign.position = Vector3(mp.x, Terrain.height_at(mp.x, mp.y) + 11.2, mp.y)
+	vb.world.add_child(sign)
+	var fr := Hollow.mouth_front()
+	var it := Interactable.new().setup("Enter the tunnel", "hollow_enter", 4.0, {})
+	it.name = "TunnelEntrance"
+	it.position = Vector3(fr.x, Terrain.height_at(fr.x, fr.y) + 1.0, fr.y)
+	vb.world.add_child(it)

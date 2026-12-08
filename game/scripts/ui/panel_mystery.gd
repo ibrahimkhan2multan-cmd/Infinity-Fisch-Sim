@@ -22,6 +22,9 @@ func show_mode(p_mode: String, p_target := "") -> void:
 		"stone": title = String(Mystery.STONES[target]["name"]) if Mystery.STONES.has(target) else "Stone"
 		"hermit": title = "Hermit Orrin"
 		"star_stone": title = String(StarMystery.STONES[target]["name"]) if StarMystery.STONES.has(target) else "Stone"
+		"hollow_stone": title = String(Hollow.STONES[target]["name"]) if Hollow.STONES.has(target) else "Stone"
+		"hollow_warden": title = "The Warden"
+		"hollow_seal": title = "The Seal"
 		"astra": title = "Astra the Stargazer"
 		"maren": title = "Maren the Tidecaller"
 		"altar": title = "Altar of the Star Temple"
@@ -35,6 +38,9 @@ func _populate(_t: int) -> void:
 		"stone": _stone()
 		"hermit": _hermit()
 		"star_stone": _star_stone()
+		"hollow_stone": _hollow_stone()
+		"hollow_warden": _hollow_warden()
+		"hollow_seal": _hollow_seal()
 		"astra": _astra()
 		"maren": _maren()
 		"altar": _altar()
@@ -237,6 +243,80 @@ func _altar() -> void:
 				_say(str(r["text"]), bool(r["ok"])), true, UI.C_GOLD]])
 
 
+# ---- the Hollow Seal ---------------------------------------------------------------
+
+func _hollow_stone() -> void:
+	if not Hollow.STONES.has(target):
+		add_note("Nothing happens.")
+		return
+	var st: Dictionary = Hollow.STONES[target]
+	if Hollow.has_key(target):
+		add_note("The %s is quiet now. You hold the %s." % [st["name"], Hollow.KEY_NAMES[target]], UI.C_GOOD)
+		_result_note()
+		return
+	add_note(str(st["question"]), UI.C_TEXT)
+	add_note("Clue: " + str(st["clue"]))
+	_result_note()
+	if str(st["kind"]) == "offer":
+		var has := Hollow.offerable_fish() >= 0
+		add_row("Offer a fish from the Hollow Deep", "Gives away the cheapest Deep fish in your bag." if has else "Your bag holds no fish from the Hollow Deep yet.",
+			[["Offer", func():
+				var r := Hollow.offer_fish()
+				_say(str(r["text"]), bool(r["ok"])), has, UI.C_GOLD]])
+		return
+	var wait := Hollow.seconds_locked(target)
+	if wait > 0:
+		live = true
+		add_note("The stone is silent for %d more seconds..." % wait, UI.C_BAD)
+	else:
+		live = false
+	_options(st["options"], func(i: int):
+		var r := Hollow.answer_stone(target, i)
+		_say(str(r["text"]), bool(r["ok"])), wait <= 0)
+
+
+func _hollow_warden() -> void:
+	if Hollow.done():
+		add_note("\"The mountain lets you pass, and the Hollow God's rod with you. Come back and fish the Deep whenever you like.\"", UI.C_GOOD)
+		return
+	if Hollow.seal_open():
+		add_note("\"The Seal is broken. The chest beside it holds what the mountain kept for you.\"", UI.C_GOOD)
+		return
+	if not Hollow.all_keys():
+		add_note("\"I am the Warden. The mountain sealed itself behind you to guard what sleeps down here, and only the Seal's three keys will open it. " +
+			"They lie on the three other islands, each guarded by a stone: the Tide Stone (west), the Ember Stone (east) and the Echo Stone (north). " +
+			"You will have to swim between the islands. Fish the lake; the Deep keeps better fish than any sea above.\"", UI.C_TEXT)
+		add_note("You hold %d of 3 keys." % Hollow.key_count())
+		for k in Hollow.KEYS:
+			add_row(str(Hollow.KEY_NAMES[k]), "found" if Hollow.has_key(k) else str(Hollow.STONES[k]["island"]),
+				[], UI.C_GOOD if Hollow.has_key(k) else UI.C_TEXT)
+		return
+	add_note("\"Three keys! Listen well. Place them on the Seal, in the order of this verse:\"", UI.C_TEXT)
+	add_note("\"%s\"" % Hollow.VERSE, UI.C_GOLD)
+	add_note("The Seal is the great stone slab at the south edge of this island.")
+
+
+func _hollow_seal() -> void:
+	if Hollow.seal_open():
+		add_note("The Seal is broken. The way out is open.", UI.C_GOOD)
+		return
+	if not Hollow.all_keys():
+		add_note("A great slab of stone with three sockets, set in the mountain. The tunnel behind it is blocked by fallen rock. You need all three keys.", UI.C_TEXT)
+		add_note("You hold %d of 3. The Warden knows more." % Hollow.key_count())
+		return
+	add_note("Three sockets. Place the keys one by one. A wrong order makes them all fall back. The Warden's verse tells the order.", UI.C_TEXT)
+	_result_note()
+	var placed := Hollow.placed_list()
+	add_note("In the Seal now: %s" % (", ".join(placed.map(func(k): return Hollow.KEY_NAMES[k])) if not placed.is_empty() else "nothing"))
+	for k in Hollow.KEYS:
+		if placed.has(k):
+			add_row(str(Hollow.KEY_NAMES[k]), "in the Seal", [], UI.C_GOOD)
+		else:
+			add_row(str(Hollow.KEY_NAMES[k]), "", [["Place", func():
+				var r := Hollow.place_key(k)
+				_say(str(r["text"]), bool(r["ok"])), true, UI.C_GOLD]])
+
+
 # ---- journal ---------------------------------------------------------------------
 
 func _journal() -> void:
@@ -261,5 +341,12 @@ func _journal() -> void:
 			add_row(("[x] " if rdone else "[ ] ") + str(line[0]), "", [], UI.C_GOOD if rdone else UI.C_TEXT)
 		if Regalia.done():
 			add_note("Mystery solved. The Regalia of the Drowned King is yours.", UI.C_GOLD)
-	if not Mystery.started() and not StarMystery.started() and not Regalia.started():
-		add_note("No mystery started yet. Hermit Orrin lives west of the Ancient Ruins; Astra lives on Starfall Isle; Maren the Tidecaller waits on the Trench Platform (a notice in the village mentions her).", UI.C_DIM)
+	if Hollow.started():
+		add_header("The Hollow Seal (Hollowmaw Isle)")
+		for line in Hollow.journal():
+			var hdone: bool = line[1]
+			add_row(("[x] " if hdone else "[ ] ") + str(line[0]), "", [], UI.C_GOOD if hdone else UI.C_TEXT)
+		if Hollow.done():
+			add_note("Mystery solved. The Rod of the Hollow God is yours.", UI.C_GOLD)
+	if not Mystery.started() and not StarMystery.started() and not Regalia.started() and not Hollow.started():
+		add_note("No mystery started yet. Hermit Orrin lives west of the Ancient Ruins; Astra lives on Starfall Isle; Maren the Tidecaller waits on the Trench Platform (a notice in the village mentions her). Hollowmaw Isle has a tunnel (permit: level 30, $100,000).", UI.C_DIM)

@@ -59,6 +59,7 @@ const EXTRA := [
 	{"id": "ghost", "c": Vector2(-548, -430)},
 	{"id": "jungle", "c": Vector2(-520, 440)},
 	{"id": "cloud", "c": Vector2(530, 430)},
+	{"id": "hollow", "c": Vector2(200, -550)},     ## Hollowmaw Isle: the tunnel to the Hollow Deep (no cave of its own)
 ]
 const NEW_ISLAND_WATER_R := 130.0          ## radius of the fishing-water zone around the big islands
 const ISLAND_Y := 2.6
@@ -132,6 +133,8 @@ static func river_level(t: float) -> float:
 
 
 static func height_at(x: float, z: float) -> float:
+	if in_realm(x, z):
+		return realm_height(x, z)
 	var sd := signed_dist(x, z)
 	if sd < -95.0:
 		return -70.0     # open deep sea: nothing (lake, river, plateaus) reaches this far out
@@ -198,6 +201,8 @@ static func _flatten(h: float, p: Vector2, c: Vector2, r: float, y: float) -> fl
 ## Surface height of the water at this point, or -INF when it is dry land.
 static func water_level_at(x: float, z: float) -> float:
 	var h := height_at(x, z)
+	if in_realm(x, z):
+		return REALM_LEVEL if h < REALM_LEVEL else -INF
 	var p := Vector2(x, z)
 	for cv: Dictionary in caves():
 		if p.distance_to(cv["pool"]) < CAVE_POOL_R + 1.0 and h < CAVE_POOL_LEVEL:
@@ -222,6 +227,8 @@ const PIER_COVE_R := 24.0
 
 static func water_type_at(x: float, z: float) -> String:
 	var h := height_at(x, z)
+	if in_realm(x, z):
+		return "hollow_deep" if h < REALM_LEVEL else ""
 	var p := Vector2(x, z)
 	for cv: Dictionary in caves():
 		if p.distance_to(cv["pool"]) < CAVE_POOL_R + 1.0 and h < CAVE_POOL_LEVEL:
@@ -266,7 +273,7 @@ static func depth_quality(x: float, z: float) -> float:
 	if wl == -INF:
 		return 0.0
 	var wt := water_type_at(x, z)
-	var norm := 5.0 if (wt == "lake" or wt == "river" or wt.begins_with("cave_")) else 70.0
+	var norm := 5.0 if (wt == "lake" or wt == "river" or wt.begins_with("cave_")) else (6.0 if wt == "hollow_deep" else 70.0)
 	return clampf((wl - height_at(x, z)) / norm, 0.0, 1.0)
 
 
@@ -280,6 +287,8 @@ static func depth_label(q: float) -> String:
 
 ## Can the player stand here? (They may wade up to ~0.9 m of water.)
 static func walkable(x: float, z: float) -> bool:
+	if in_realm(x, z):
+		return Vector2(x, z).distance_to(REALM_C) < REALM_WALK_R and height_at(x, z) > REALM_LEVEL - 0.9
 	if absf(x) > WORLD_HALF - 6.0 or absf(z) > WORLD_HALF - 6.0:
 		return false
 	if on_walk_zone(x, z):
@@ -295,6 +304,8 @@ static func walkable(x: float, z: float) -> bool:
 const SWIM_MAX_DEPTH := 7.0
 
 static func swimmable(x: float, z: float) -> bool:
+	if in_realm(x, z):
+		return Vector2(x, z).distance_to(REALM_C) < REALM_WALK_R and height_at(x, z) <= REALM_LEVEL - 0.9
 	if absf(x) > WORLD_HALF - 6.0 or absf(z) > WORLD_HALF - 6.0:
 		return false
 	var wl := water_level_at(x, z)
@@ -385,6 +396,8 @@ static func caves() -> Array:
 	if not _caves.is_empty():
 		return _caves
 	for ex: Dictionary in EXTRA:
+		if not CAVE_SIDES.has(ex["id"]):
+			continue     # Hollowmaw Isle has a tunnel, not a cave
 		var c: Vector2 = ex["c"]
 		var home_dir := (Vector2(-20, 100) - c).normalized()
 		var cc := c + (-home_dir).rotated(deg_to_rad(80.0) * float(CAVE_SIDES[ex["id"]])) * CAVE_DIST
@@ -413,6 +426,7 @@ static func _extra_color(id: String, x: float, z: float, h: float) -> Color:
 		"ghost": return Color("9aa5a8").lerp(Color("7e8a90"), n * 0.7)
 		"jungle": return Color("2f8a3a").lerp(Color("246b30"), n * 0.8)
 		"cloud": return Color("f4f7ff").lerp(Color("dfe8fa"), n * 0.8)
+		"hollow": return Color("4a5560").lerp(Color("353e46"), n * 0.8)
 	return Color("888888")
 
 
@@ -426,6 +440,8 @@ static func extra_center(id: String) -> Vector2:
 
 static func biome_color(x: float, z: float, h: float) -> Color:
 	var p := Vector2(x, z)
+	if in_realm(x, z):
+		return realm_color(x, z, h)
 	var snow := p.distance_to(FROST) < FROST_R + 18.0 and h > 0.9
 	var bog := p.distance_to(BOG) < BOG_R + 18.0 and h > -2.0
 	if h < -0.4:
@@ -475,3 +491,58 @@ static func biome_color(x: float, z: float, h: float) -> Color:
 	if pd < 3.4:
 		return grass.lerp(Color("b59a6a"), smoothstep(3.4, 1.4, pd))
 	return grass
+
+
+## ---- The Hollow Deep: a sealed underground lake with four islands (see Hollow, RealmBuilder) ----
+## It lies far outside the normal map (nothing else is there) and has its own height field.
+## Every Terrain query (height, water, walking, swimming, fishing) answers for it too.
+const REALM_C := Vector2(0, 1500)
+const REALM_R := 128.0             ## the height field of the realm covers this radius
+const REALM_WALK_R := 112.0        ## nobody walks or swims past this (the cave wall)
+const REALM_LEVEL := 0.0           ## lake surface
+const REALM_FLOOR := -6.0          ## lake bottom (swimmable: under 7 m deep)
+const REALM_ISLANDS := [
+	{"id": "gate", "c": Vector2(0, 1562), "r": 24.0},       ## arrival: the Warden, the Seal and the way out
+	{"id": "tide", "c": Vector2(-64, 1490), "r": 17.0},     ## Tide Isle (west)
+	{"id": "ember", "c": Vector2(64, 1490), "r": 17.0},     ## Ember Isle (east)
+	{"id": "echo", "c": Vector2(0, 1430), "r": 17.0},       ## Echo Isle (north)
+]
+
+
+static func in_realm(x: float, z: float) -> bool:
+	return z > REALM_C.y - REALM_R - 2.0 and Vector2(x, z).distance_to(REALM_C) < REALM_R
+
+
+static func realm_island(id: String) -> Dictionary:
+	for isl: Dictionary in REALM_ISLANDS:
+		if isl["id"] == id:
+			return isl
+	return {}
+
+
+static func realm_height(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	var d0 := p.distance_to(REALM_C)
+	# lake bed with gentle ripples
+	var h := REALM_FLOOR + (_hills.get_noise_2d(x * 1.7, z * 1.7) * 0.5 + 0.5) * 1.2
+	for isl: Dictionary in REALM_ISLANDS:
+		var r: float = isl["r"]
+		var d := p.distance_to(isl["c"])
+		if d < r + 12.0:
+			var k := 1.0 - smoothstep(r - 2.0, r + 9.0, d)
+			h = maxf(h, lerpf(REALM_FLOOR, ISLAND_Y + 0.4 * (1.0 - smoothstep(0.0, r, d)), k))
+	# the cave wall: the lake bed climbs into rock near the rim
+	if d0 > REALM_WALK_R - 6.0:
+		h = maxf(h, lerpf(h, 12.0, smoothstep(REALM_WALK_R - 6.0, REALM_R - 4.0, d0)))
+	return h
+
+
+static func realm_color(x: float, z: float, h: float) -> Color:
+	var n := Util.hash01(int(floor(x / 3.0)) * 6151 + int(floor(z / 3.0)) * 32749)
+	if h < REALM_LEVEL - 1.5:
+		return Color("1c2a34").lerp(Color("142029"), n)
+	if h < REALM_LEVEL + 0.6:
+		return Color("36454a")
+	if Vector2(x, z).distance_to(REALM_C) > REALM_WALK_R - 8.0:
+		return Color("3a3640").lerp(Color("2a2730"), n)
+	return Color("4f5a63").lerp(Color("3d4750"), n * 0.9)

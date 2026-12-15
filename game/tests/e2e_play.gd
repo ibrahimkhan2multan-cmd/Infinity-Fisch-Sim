@@ -66,6 +66,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	# clean slate: no leftover save from a previous run
 	Save.delete_save()
+	GameEvents.enabled = false  # random world events would disturb the scripted checks
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	main = packed.instantiate()
 	get_tree().root.add_child(main)
@@ -527,6 +528,38 @@ func _run() -> void:
 	check(mythics > 60, "with the relic rod %d of 300 daytime casts are Mythic or better" % mythics)
 	Game.rod = rod_keep
 	Game.flags.erase("last_water")
+
+	print("== world events")
+	check(GameEvents.IDS.size() == 10, "ten world events exist")
+	check(not session.hud._event_box.visible, "no event: no banner")
+	var ev_money0: int = Game.money
+	var ev_value0: int = FishLogic.fish_value(FishLogic.make_fish("sand_dab", 0.5))
+	GameEvents.start("gold_frenzy")
+	await frames(6)
+	check(session.hud._event_box.visible and session.hud._event_label.text.contains("Gold Frenzy"), "the HUD banner shows the running event: %s" % session.hud._event_label.text)
+	check(session.hud._event_label.text.contains(":"), "the banner counts down")
+	check(FishLogic.fish_value(FishLogic.make_fish("sand_dab", 0.5)) >= ev_value0 * 2 - 1, "fish are worth double during Gold Frenzy")
+	session.open_panel("pause")
+	await frames(4)
+	var ev_pause := _all_text(session.panels["pause"].content)
+	check(ev_pause.contains("EVENT RUNNING") and ev_pause.contains("World Events"), "the pause menu shows the running event and a World Events button")
+	check(_press_first(session.panels["pause"].content, "World Events"), "World Events opens the list")
+	await frames(6)
+	var ev_list := _all_text(session.panels["pause"].content)
+	var ev_all := true
+	for ev_id in GameEvents.IDS:
+		if not ev_list.contains(GameEvents.name_of(ev_id)):
+			ev_all = false
+	check(ev_all, "the list names all ten events")
+	check(_press_first(session.panels["pause"].content, "World Events"), "pressing it again closes the list")
+	await frames(4)
+	session.panels["pause"].close_panel()
+	await frames(3)
+	Game.flags["events"]["until"] = Util.now() - 1.0
+	GameEvents.tick(0.1)
+	await frames(6)
+	check(GameEvents.active() == "" and not session.hud._event_box.visible, "when time runs out the event ends and the banner goes")
+	check(FishLogic.fish_value(FishLogic.make_fish("sand_dab", 0.5)) == ev_value0 and Game.money == ev_money0, "values are back to normal")
 
 	print("== perks")
 	var lvl_p: int = Game.level

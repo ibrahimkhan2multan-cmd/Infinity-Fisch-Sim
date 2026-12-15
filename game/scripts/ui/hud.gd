@@ -15,6 +15,8 @@ var _clock: Label
 var _place: Label
 var nav: NavLine
 var _toasts: VBoxContainer
+var _event_box: PanelContainer
+var _event_label: Label
 var _power_box: VBoxContainer
 var _power: ProgressBar
 var _power_hint: Label
@@ -104,6 +106,21 @@ func _build() -> void:
 	_clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_clock.add_theme_constant_override("outline_size", 6)
 	clock_box.add_child(_clock)
+	# world-event banner (Gold Frenzy and friends)
+	_event_box = PanelContainer.new()
+	_event_box.visible = false
+	_event_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_event_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_event_box.anchor_left = 0.5
+	_event_box.anchor_right = 0.5
+	_event_box.offset_left = -230
+	_event_box.offset_right = 230
+	_event_box.offset_top = 96
+	_event_label = UI.label("", 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_event_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_event_label.add_theme_constant_override("outline_size", 5)
+	_event_box.add_child(_event_label)
+	add_child(_event_box)
 	_place = UI.label("", 19, Color(0.85, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_place.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_place.add_theme_constant_override("outline_size", 5)
@@ -306,6 +323,14 @@ func _process(delta: float) -> void:
 		_stats_timer = 1.0
 		_refresh_stats()
 	_clock.text = "Day %d  ·  %s  ·  %s" % [Clock.day, Util.clock_text(Clock.hour), Clock.weather_name()]
+	var ev := GameEvents.active()
+	_event_box.visible = ev != ""
+	if ev != "":
+		var left := int(ceil(GameEvents.time_left()))
+		_event_label.text = "%s  %d:%02d   -   %s" % [GameEvents.name_of(ev), left / 60, left % 60, GameEvents.effect_of(ev)]
+		var ec := GameEvents.color_of(ev)
+		_event_label.add_theme_color_override("font_color", ec.lightened(0.25))
+		_event_box.add_theme_stylebox_override("panel", UI.style(Color(ec.r * 0.25, ec.g * 0.25, ec.b * 0.25, 0.86), 12, 2, ec, 10))
 	if player:
 		_place.text = _place_name(player.global_position)
 		if nav != null and nav.status != "":

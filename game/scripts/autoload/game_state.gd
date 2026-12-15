@@ -259,7 +259,7 @@ static func xp_needed(lv: int) -> int:
 func add_xp(amount: int) -> void:
 	if level >= MAX_LEVEL:
 		return
-	xp += maxi(1, int(round(float(amount) * XP_GAIN * (1.0 + perk_bonus("quick_study")))))
+	xp += maxi(1, int(round(float(amount) * XP_GAIN * (1.0 + perk_bonus("quick_study")) * GameEvents.xp_mult())))
 	while level < MAX_LEVEL and xp >= xp_needed(level):
 		xp -= xp_needed(level)
 		level += 1
@@ -415,13 +415,13 @@ func fishing_stat(stat: String, include_bait := true) -> float:
 			v = r.luck + (b.luck if b else 0.0)
 			if b and FishLogic.is_night(Clock.hour):
 				v += b.night_bonus
-			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune") + Rebirth.luck()
+			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune") + Rebirth.luck() + GameEvents.luck_add()
 		"lure":
-			v = r.lure * (b.lure if b else 1.0) + buff_amount("lure") + perk_bonus("quick_bite")
+			v = r.lure * (b.lure if b else 1.0) + buff_amount("lure") + perk_bonus("quick_bite") + GameEvents.lure_add()
 		"control":
-			v = minf(1.0, r.control + buff_amount("control") + perk_bonus("steady_hands"))
+			v = minf(1.0, r.control + buff_amount("control") + perk_bonus("steady_hands") + GameEvents.control_add())
 		"resilience":
-			v = minf(1.0, r.resilience + buff_amount("resilience") + perk_bonus("strong_line"))
+			v = minf(1.0, r.resilience + buff_amount("resilience") + perk_bonus("strong_line") + GameEvents.control_add())
 		"range":
 			v = minf(r.cast_range + perk_bonus("far_caster"), GearDB.MAX_CAST_RANGE)
 		"size":
@@ -432,7 +432,7 @@ func fishing_stat(stat: String, include_bait := true) -> float:
 
 
 func consume_bait() -> void:
-	if bait == "":
+	if bait == "" or GameEvents.free_bait():
 		return
 	var n := int(baits.get(bait, 0))
 	if n <= 0:

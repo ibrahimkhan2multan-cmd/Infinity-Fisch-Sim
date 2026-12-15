@@ -40,6 +40,7 @@ func _process(delta: float) -> void:
 		hour -= 24.0
 		day += 1
 		new_day.emit(day)
+	GameEvents.tick(delta)
 	weather_left -= delta
 	if weather_left <= 0.0:
 		_roll_weather()

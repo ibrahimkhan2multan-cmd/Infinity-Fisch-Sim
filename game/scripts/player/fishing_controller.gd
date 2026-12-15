@@ -542,6 +542,17 @@ func _finish(success: bool) -> void:
 	else:
 		_say("Backpack and crate are full - the fish was released.", "bad")
 	is_new = Game.record_catch(f)
+	var extra := GameEvents.on_catch(f)
+	var twin: Dictionary = extra["twin"]
+	if not twin.is_empty():
+		if Game.has_space():
+			Game.add_fish(twin)
+			_say("Twin Shoals: a second %s came up with it!" % FishLogic.display_name(twin), "good")
+		elif Game.crate.size() < Game.warehouse_capacity():
+			Game.crate.append(twin)
+			_say("Twin Shoals: a second fish went to the dock crate.", "good")
+	if int(extra["coins"]) > 0:
+		_say("Treasure Rain: +%s in coins!" % Util.money(int(extra["coins"])), "good")
 	var sp: DataTypes.FishSpecies = Data.fish[f["sp"]]
 	var xp := Util.RARITY_XP[sp.rarity] + int(float(f["w"]) * 2.0)
 	if is_new:

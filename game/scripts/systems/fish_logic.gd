@@ -258,9 +258,10 @@ static func roll_catch(water: String, luck: float, size_bonus: float, hour: floa
 	if sp == null:
 		return {}
 	var w := roll_weight(sp, size_bonus, rng)
-	var mutation := roll_mutation(luck, rng, mutation_bonus)
+	var mutation := roll_mutation(luck, rng, mutation_bonus + GameEvents.mutation_add())
 	if mutation == "giant":
 		w *= 1.5
+	w *= GameEvents.weight_mult()
 	var f := make_fish(sp.id, w, mutation)
 	return f
 
@@ -278,7 +279,7 @@ static func fish_value(f: Dictionary) -> int:
 		v *= Hatchery.FARM_VALUE_MULT
 	if f.get("stage", "adult") == "fry":
 		v *= 0.1
-	v *= Rebirth.money_mult()
+	v *= Rebirth.money_mult() * GameEvents.sell_mult()
 	return maxi(1, int(round(v)))
 
 

@@ -135,6 +135,8 @@ static func river_level(t: float) -> float:
 static func height_at(x: float, z: float) -> float:
 	if in_realm(x, z):
 		return realm_height(x, z)
+	if in_atlantis(x, z):
+		return atlantis_height(x, z)
 	var sd := signed_dist(x, z)
 	if sd < -95.0:
 		return -70.0     # open deep sea: nothing (lake, river, plateaus) reaches this far out
@@ -203,6 +205,8 @@ static func water_level_at(x: float, z: float) -> float:
 	var h := height_at(x, z)
 	if in_realm(x, z):
 		return REALM_LEVEL if h < REALM_LEVEL else -INF
+	if in_atlantis(x, z):
+		return ATL_LEVEL if h < ATL_LEVEL else -INF
 	var p := Vector2(x, z)
 	for cv: Dictionary in caves():
 		if p.distance_to(cv["pool"]) < CAVE_POOL_R + 1.0 and h < CAVE_POOL_LEVEL:
@@ -229,6 +233,8 @@ static func water_type_at(x: float, z: float) -> String:
 	var h := height_at(x, z)
 	if in_realm(x, z):
 		return "hollow_deep" if h < REALM_LEVEL else ""
+	if in_atlantis(x, z):
+		return atlantis_water(x, z) if h < ATL_LEVEL else ""
 	var p := Vector2(x, z)
 	for cv: Dictionary in caves():
 		if p.distance_to(cv["pool"]) < CAVE_POOL_R + 1.0 and h < CAVE_POOL_LEVEL:
@@ -273,7 +279,7 @@ static func depth_quality(x: float, z: float) -> float:
 	if wl == -INF:
 		return 0.0
 	var wt := water_type_at(x, z)
-	var norm := 5.0 if (wt == "lake" or wt == "river" or wt.begins_with("cave_")) else (6.0 if wt == "hollow_deep" else 70.0)
+	var norm := 5.0 if (wt == "lake" or wt == "river" or wt.begins_with("cave_")) else (6.0 if (wt == "hollow_deep" or wt.begins_with("atlantis_")) else 70.0)
 	return clampf((wl - height_at(x, z)) / norm, 0.0, 1.0)
 
 
@@ -289,6 +295,8 @@ static func depth_label(q: float) -> String:
 static func walkable(x: float, z: float) -> bool:
 	if in_realm(x, z):
 		return Vector2(x, z).distance_to(REALM_C) < REALM_WALK_R and height_at(x, z) > REALM_LEVEL - 0.9
+	if in_atlantis(x, z):
+		return Vector2(x, z).distance_to(ATL_C) < ATL_WALK_R and height_at(x, z) > ATL_LEVEL - 0.9
 	if absf(x) > WORLD_HALF - 6.0 or absf(z) > WORLD_HALF - 6.0:
 		return false
 	if on_walk_zone(x, z):
@@ -306,6 +314,8 @@ const SWIM_MAX_DEPTH := 7.0
 static func swimmable(x: float, z: float) -> bool:
 	if in_realm(x, z):
 		return Vector2(x, z).distance_to(REALM_C) < REALM_WALK_R and height_at(x, z) <= REALM_LEVEL - 0.9
+	if in_atlantis(x, z):
+		return Vector2(x, z).distance_to(ATL_C) < ATL_WALK_R and height_at(x, z) <= ATL_LEVEL - 0.9
 	if absf(x) > WORLD_HALF - 6.0 or absf(z) > WORLD_HALF - 6.0:
 		return false
 	var wl := water_level_at(x, z)
@@ -442,6 +452,8 @@ static func biome_color(x: float, z: float, h: float) -> Color:
 	var p := Vector2(x, z)
 	if in_realm(x, z):
 		return realm_color(x, z, h)
+	if in_atlantis(x, z):
+		return atlantis_color(x, z, h)
 	var snow := p.distance_to(FROST) < FROST_R + 18.0 and h > 0.9
 	var bog := p.distance_to(BOG) < BOG_R + 18.0 and h > -2.0
 	if h < -0.4:
@@ -546,3 +558,77 @@ static func realm_color(x: float, z: float, h: float) -> Color:
 	if Vector2(x, z).distance_to(REALM_C) > REALM_WALK_R - 8.0:
 		return Color("3a3640").lerp(Color("2a2730"), n)
 	return Color("4f5a63").lerp(Color("3d4750"), n * 0.9)
+
+
+## ---- Sunken Atlantis: a drowned city under a glass dome, reached through the village portal ----
+## Like the Hollow Deep it lies far outside the normal map, with its own height field. Four
+## districts (islands) sit in a shallow sea; the water around each one has its own fish.
+const ATL_C := Vector2(0, 2000)
+const ATL_R := 150.0               ## the height field covers this radius
+const ATL_WALK_R := 134.0          ## nobody walks or swims past this (the dome wall)
+const ATL_LEVEL := 0.0             ## sea surface
+const ATL_FLOOR := -6.5            ## sea bed (swimmable: under 7 m deep)
+const ATL_ZONES := [
+	{"id": "plaza", "c": Vector2(0, 2078), "r": 28.0, "water": "atlantis_shallows", "name": "Lantern Plaza"},
+	{"id": "forum", "c": Vector2(-84, 2000), "r": 26.0, "water": "atlantis_ruins", "name": "Sunken Forum"},
+	{"id": "reef", "c": Vector2(84, 2000), "r": 26.0, "water": "atlantis_reef", "name": "Pearl Reef"},
+	{"id": "throne", "c": Vector2(0, 1922), "r": 28.0, "water": "atlantis_abyss", "name": "Abyssal Throne"},
+]
+
+
+static func in_atlantis(x: float, z: float) -> bool:
+	return z > ATL_C.y - ATL_R - 2.0 and Vector2(x, z).distance_to(ATL_C) < ATL_R
+
+
+static func atlantis_zone(id: String) -> Dictionary:
+	for zn: Dictionary in ATL_ZONES:
+		if zn["id"] == id:
+			return zn
+	return {}
+
+
+## The district nearest to this point (its water decides which fish bite).
+static func atlantis_nearest_zone(x: float, z: float) -> Dictionary:
+	var best: Dictionary = ATL_ZONES[0]
+	var bd := 1e9
+	for zn: Dictionary in ATL_ZONES:
+		var d := Vector2(x, z).distance_to(zn["c"]) - float(zn["r"])
+		if d < bd:
+			bd = d
+			best = zn
+	return best
+
+
+static func atlantis_water(x: float, z: float) -> String:
+	return atlantis_nearest_zone(x, z)["water"]
+
+
+static func atlantis_height(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	var d0 := p.distance_to(ATL_C)
+	var h := ATL_FLOOR + (_hills.get_noise_2d(x * 1.3, z * 1.3) * 0.5 + 0.5) * 1.2
+	for zn: Dictionary in ATL_ZONES:
+		var r: float = zn["r"]
+		var d := p.distance_to(zn["c"])
+		if d < r + 12.0:
+			var k := 1.0 - smoothstep(r - 2.0, r + 9.0, d)
+			h = maxf(h, lerpf(ATL_FLOOR, ISLAND_Y + 0.4 * (1.0 - smoothstep(0.0, r, d)), k))
+	if d0 > ATL_WALK_R - 6.0:
+		h = maxf(h, lerpf(h, 14.0, smoothstep(ATL_WALK_R - 6.0, ATL_R - 4.0, d0)))
+	return h
+
+
+static func atlantis_color(x: float, z: float, h: float) -> Color:
+	var n := Util.hash01(int(floor(x / 3.0)) * 6151 + int(floor(z / 3.0)) * 32749)
+	if h < ATL_LEVEL - 1.5:
+		return Color("2a6a78").lerp(Color("1e5565"), n)
+	if h < ATL_LEVEL + 0.6:
+		return Color("8ac0c0")
+	if Vector2(x, z).distance_to(ATL_C) > ATL_WALK_R - 8.0:
+		return Color("2a4a60").lerp(Color("1c3548"), n)
+	var zn := atlantis_nearest_zone(x, z)
+	match String(zn["id"]):
+		"reef": return Color("d8c8b0").lerp(Color("c4a890"), n)
+		"forum": return Color("c8ccd4").lerp(Color("aeb4c0"), n * 0.8)
+		"throne": return Color("8a94b8").lerp(Color("6e7aa0"), n * 0.8)
+	return Color("e4dccb").lerp(Color("cfc6b2"), n * 0.8)

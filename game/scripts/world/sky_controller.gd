@@ -163,13 +163,21 @@ func _process(delta: float) -> void:
 		water.set_dim(lerpf(0.32, 1.0, dd) * (1.0 - 0.25 * _dark))
 
 	# underground (the Hollow Deep): no sun, a dim teal glow, no weather
-	underground = follow != null and is_instance_valid(follow) and Terrain.in_realm(follow.global_position.x, follow.global_position.z)
+	var in_atl := follow != null and is_instance_valid(follow) and Terrain.in_atlantis(follow.global_position.x, follow.global_position.z)
+	underground = in_atl or (follow != null and is_instance_valid(follow) and Terrain.in_realm(follow.global_position.x, follow.global_position.z))
 	if underground:
 		sun.light_energy = 0.0
-		env.ambient_light_color = Color(0.2, 0.34, 0.4)
-		env.ambient_light_energy = 0.85
-		env.fog_light_color = Color(0.05, 0.1, 0.12)
-		env.fog_density = 0.004
+		if in_atl:
+			# Sunken Atlantis: a bright, turquoise glass-dome sea
+			env.ambient_light_color = Color(0.42, 0.66, 0.74)
+			env.ambient_light_energy = 1.0
+			env.fog_light_color = Color(0.08, 0.3, 0.38)
+			env.fog_density = 0.005
+		else:
+			env.ambient_light_color = Color(0.2, 0.34, 0.4)
+			env.ambient_light_energy = 0.85
+			env.fog_light_color = Color(0.05, 0.1, 0.12)
+			env.fog_density = 0.004
 		_star_mat.set_shader_parameter("intensity", 0.0)
 		_flash = 0.0
 		_thunder_in = -1.0

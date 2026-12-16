@@ -272,7 +272,7 @@ func add_xp(amount: int) -> void:
 # ---- Inventory ---------------------------------------------------------------
 
 func capacity() -> int:
-	return BASE_CAPACITY + 8 * upgrade_level("backpack") + 25 * upgrade_level("backpack_xl") + 60 * upgrade_level("backpack_cooler") + int(perk_bonus("deep_pockets"))
+	return BASE_CAPACITY + 8 * upgrade_level("backpack") + 25 * upgrade_level("backpack_xl") + 60 * upgrade_level("backpack_cooler") + int(perk_bonus("deep_pockets")) + Atlantis.bag_slots()
 
 
 ## Walking and running speed from Light Boots (and Sprint Training for running only).
@@ -295,7 +295,7 @@ func air_jumps() -> int:
 
 
 func swim_speed_mult() -> float:
-	return 1.0 + 0.08 * upgrade_level("swim_fins") + perk_bonus("strong_swimmer")
+	return (1.0 + 0.08 * upgrade_level("swim_fins") + perk_bonus("strong_swimmer")) * Atlantis.swim_mult()
 
 
 func warehouse_capacity() -> int:
@@ -415,13 +415,13 @@ func fishing_stat(stat: String, include_bait := true) -> float:
 			v = r.luck + (b.luck if b else 0.0)
 			if b and FishLogic.is_night(Clock.hour):
 				v += b.night_bonus
-			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune") + Rebirth.luck() + GameEvents.luck_add()
+			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune") + Rebirth.luck() + GameEvents.luck_add() + Atlantis.luck_add()
 		"lure":
-			v = r.lure * (b.lure if b else 1.0) + buff_amount("lure") + perk_bonus("quick_bite") + GameEvents.lure_add()
+			v = r.lure * (b.lure if b else 1.0) + buff_amount("lure") + perk_bonus("quick_bite") + GameEvents.lure_add() + Atlantis.lure_add()
 		"control":
 			v = minf(1.0, r.control + buff_amount("control") + perk_bonus("steady_hands") + GameEvents.control_add())
 		"resilience":
-			v = minf(1.0, r.resilience + buff_amount("resilience") + perk_bonus("strong_line") + GameEvents.control_add())
+			v = minf(1.0, r.resilience + buff_amount("resilience") + perk_bonus("strong_line") + GameEvents.control_add() + Atlantis.resilience_add())
 		"range":
 			v = minf(r.cast_range + perk_bonus("far_caster"), GearDB.MAX_CAST_RANGE)
 		"size":

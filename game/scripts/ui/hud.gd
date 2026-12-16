@@ -365,6 +365,8 @@ func _place_name(p: Vector3) -> String:
 	var pos := Vector2(p.x, p.z)
 	if Terrain.in_realm(p.x, p.z):
 		return "The Hollow Deep"
+	if Terrain.in_atlantis(p.x, p.z):
+		return String(Terrain.atlantis_nearest_zone(p.x, p.z)["name"])
 	var best := "Wilderness"
 	var bd := 1e9
 	var spots := {

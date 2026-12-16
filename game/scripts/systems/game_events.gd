@@ -203,9 +203,11 @@ static func on_catch(f: Dictionary, rng: RandomNumberGenerator = null) -> Dictio
 		if coins > 0:
 			Game.add_money(coins)
 			out["coins"] = coins
-	elif id == "twin_shoals":
+	# a second fish: Twin Shoals (35%) and the Atlantean Tidal Net (6% per rank) stack
+	var chance := Atlantis.twin_chance() + (TWIN_CHANCE if id == "twin_shoals" else 0.0)
+	if chance > 0.0:
 		var roll := rng.randf() if rng else randf()
-		if roll < TWIN_CHANCE:
+		if roll < chance:
 			var twin := FishLogic.make_fish(str(f["sp"]), float(f["w"]) * 0.9, str(f.get("mut", "")))
 			out["twin"] = twin
 	return out

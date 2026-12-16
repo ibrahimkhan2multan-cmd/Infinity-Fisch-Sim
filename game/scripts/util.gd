@@ -24,6 +24,8 @@ const WATER_NAMES := {
 	"storm": "Stormbreak Isle", "dune": "Sunscar Dunes", "ghost": "Wraith Isle",
 	"jungle": "Emerald Canopy", "cloud": "Cloudreach Isle",
 	"hollow": "Hollowmaw Isle", "hollow_deep": "The Hollow Deep",
+	"atlantis_shallows": "Lantern Shallows", "atlantis_ruins": "Sunken Forum",
+	"atlantis_reef": "Pearl Reef", "atlantis_abyss": "Abyssal Throne",
 	"cave_storm": "Thunder Grotto", "cave_dune": "Scarab Tomb", "cave_ghost": "Catacomb Pool",
 	"cave_jungle": "Root Cavern", "cave_cloud": "Sky Cavern",
 }

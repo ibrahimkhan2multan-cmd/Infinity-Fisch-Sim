@@ -76,6 +76,7 @@ func _build_ui() -> void:
 	panels["factory"] = PanelFactory.new()
 	panels["guild"] = PanelGuild.new()
 	panels["perks"] = PanelPerks.new()
+	panels["atlantis"] = PanelAtlantis.new()
 	panels["rebirth"] = PanelRebirth.new()
 	var ferry := PanelFerry.new()
 	ferry.destinations = world.destinations
@@ -188,6 +189,9 @@ func _on_interacted(action: String, data: Dictionary) -> void:
 		"astra": _open_mystery("astra")
 		"maren": _open_mystery("maren")
 		"altar": _open_mystery("altar")
+		"atlantis_enter": _atlantis_enter()
+		"atlantis_exit": _atlantis_exit()
+		"atlantis_tech": open_panel("atlantis")
 		"hollow_enter": _hollow_enter()
 		"hollow_exit": _hollow_exit()
 		"hollow_stone": _open_mystery("hollow_stone", str(data.get("id", "")))
@@ -344,6 +348,65 @@ func _hollow_enter() -> void:
 	await _fade_to(0.0, 1.4)
 	if first:
 		hud.toast("Speak to the Warden on this island. The Mystery Journal (Pause menu) keeps track.", "info")
+	Save.save_game(true)
+	touch.enabled = true
+	player.movement_enabled = true
+	_busy = false
+
+
+func _atlantis_enter() -> void:
+	if _busy:
+		return
+	if not Atlantis.has_permit():
+		var loc: DataTypes.Location = Data.locations[Atlantis.PERMIT]
+		hud.toast("The portal is dormant. It needs the %s permit (level %d, %s) from the Fishing Guild." % [loc.name, loc.level_req, Util.money(loc.cost)], "bad")
+		Sfx.play("error")
+		return
+	_busy = true
+	touch.enabled = false
+	var player := world.player
+	player.movement_enabled = false
+	if player.fishing.state != FishingController.State.IDLE:
+		player.fishing.cancel()
+	var first := not Atlantis.entered()
+	Sfx.play("cine_rise")
+	hud.toast("The portal hums and the world turns to water...", "info")
+	await _fade_to(1.0, 1.2)
+	Atlantis.enter()
+	var ap := Atlantis.ARRIVAL_POS
+	player.teleport(Vector3(ap.x, Terrain.height_at(ap.x, ap.y) + 1.5, ap.y), PI)
+	await get_tree().create_timer(0.8).timeout
+	if first:
+		_title_card("SUNKEN ATLANTIS", "A city under glass.")
+		Sfx.play("cine_reveal")
+	await _fade_to(0.0, 1.4)
+	if first:
+		hud.toast("Speak to the Archivist for Atlantean technology. Four districts, four seas, new fish.", "info")
+	Save.save_game(true)
+	touch.enabled = true
+	player.movement_enabled = true
+	_busy = false
+
+
+func _atlantis_exit() -> void:
+	if _busy:
+		return
+	_busy = true
+	touch.enabled = false
+	var player := world.player
+	player.movement_enabled = false
+	if player.fishing.state != FishingController.State.IDLE:
+		player.fishing.cancel()
+	Sfx.play("cine_rise")
+	await _fade_to(1.0, 1.0)
+	Atlantis.leave()
+	var vp := Atlantis.PORTAL_POS
+	var face := (Terrain.VILLAGE + Vector2(0, 6) - vp).normalized()
+	var out := vp + face * 5.5
+	player.teleport(Vector3(out.x, Terrain.height_at(out.x, out.y) + 1.5, out.y), atan2(face.x, face.y))
+	await get_tree().create_timer(0.7).timeout
+	await _fade_to(0.0, 1.2)
+	hud.toast("Back in Driftwood Village.", "good")
 	Save.save_game(true)
 	touch.enabled = true
 	player.movement_enabled = true

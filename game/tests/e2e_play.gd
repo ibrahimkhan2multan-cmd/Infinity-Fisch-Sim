@@ -1220,6 +1220,96 @@ func _run() -> void:
 	await frames(30)
 	session.world.realm.apply_state()
 
+	print("== Sunken Atlantis: portal, districts, technology")
+	var at_permits: Array = Game.permits.duplicate()
+	var at_level: int = Game.level
+	var at_money: int = Game.money
+	var at_flags: Dictionary = Game.flags.duplicate(true)
+	var at_fish: Array = Game.fish.duplicate(true)
+	check(session.world.atlantis != null and session.world.get_node_or_null("AtlantisPortal") != null and session.world.get_node_or_null("SunkenAtlantis") != null, "the portal arch and the city are built")
+	Game.permits = []
+	Game.level = Game.MAX_LEVEL
+	Game.money = 50000000
+	var at_front := Atlantis.PORTAL_POS + ((Terrain.VILLAGE + Vector2(0, 6) - Atlantis.PORTAL_POS).normalized() * 2.6)
+	player.teleport(Vector3(at_front.x, Terrain.height_at(at_front.x, at_front.y) + 0.3, at_front.y), 0.0)
+	await frames(25)
+	var at_it: Interactable = player.nearest
+	check(at_it != null and at_it.action == "atlantis_enter", "at the portal the button says 'Enter the Atlantis Portal'")
+	var at_before := player.global_position
+	session.world.interact(at_it)
+	await frames(20)
+	check(player.global_position.distance_to(at_before) < 3.0 and not Atlantis.inside(), "without the permit the portal stays dormant")
+	Game.permits = ["sunken_atlantis"]
+	session.world.interact(at_it)
+	var at_wait := 0.0
+	while at_wait < 15.0 and not Terrain.in_atlantis(player.global_position.x, player.global_position.z):
+		await get_tree().create_timer(0.25).timeout
+		at_wait += 0.25
+	await get_tree().create_timer(3.0).timeout
+	check(Terrain.in_atlantis(player.global_position.x, player.global_position.z) and Atlantis.inside() and Atlantis.entered(), "with the permit the portal takes you to Atlantis")
+	check(not session._busy and player.movement_enabled, "you can move again after the trip")
+	check(session.world.sky.underground, "the sky switches to the dome lighting")
+	check(session.hud._place.text == "Lantern Plaza", "the HUD names the district: %s" % session.hud._place.text)
+	check(player.is_on_floor() and player.global_position.y > 2.0, "you stand on Lantern Plaza (y %.1f)" % player.global_position.y)
+	# the Archivist and his technology
+	var at_cp := Atlantis.CONSOLE_POS
+	player.teleport(Vector3(at_cp.x, Terrain.height_at(at_cp.x, at_cp.y) + 0.3, at_cp.y + 1.8), 0.0)
+	await frames(25)
+	var at_tech: Interactable = player.nearest
+	check(at_tech != null and at_tech.action == "atlantis_tech", "at the console the button says 'Atlantean Technology'")
+	var at_lure0: float = Game.fishing_stat("lure")
+	session.world.interact(at_tech)
+	await frames(10)
+	check(session.is_panel_open() and _has_text(session._open, "Sonar Array") and _has_text(session._open, "Cargo Bubble") and _has_text(session._open, "Aqua Drive"), "the console lists the technologies")
+	var at_money0: int = Game.money
+	check(_press_first(session._open, Util.money(Atlantis.cost_at("sonar"))), "pressing a price buys the upgrade")
+	await frames(6)
+	check(Atlantis.rank("sonar") == 1 and Game.money < at_money0 and is_equal_approx(Game.fishing_stat("lure"), at_lure0 + 0.3), "Sonar Array rank 1: money spent, lure +0.3")
+	session._open.close_panel()
+	await frames(5)
+	# the four districts: each has its own water and fish
+	var at_seen := {}
+	for zn: Dictionary in Terrain.ATL_ZONES:
+		var zc: Vector2 = zn["c"]
+		var zw := zc + Vector2(0, -1.0) * (float(zn["r"]) + 10.0)
+		player.teleport(Vector3(zc.x, Terrain.height_at(zc.x, zc.y) + 0.5, zc.y), 0.0)
+		await frames(20)
+		check(session.hud._place.text == String(zn["name"]), "the HUD says %s (%s)" % [zn["name"], session.hud._place.text])
+		var zwt := Terrain.atlantis_water(zw.x, zw.y)
+		at_seen[zwt] = true
+		var zrng := RandomNumberGenerator.new()
+		zrng.seed = 31
+		var zhit := 0
+		for zi in 60:
+			var zc2 := FishLogic.roll_catch(zwt, 3.0, 0.5, 12.0, "clear", zrng)
+			if not zc2.is_empty() and (Data.fish[zc2["sp"]] as DataTypes.FishSpecies).waters.has(zwt):
+				zhit += 1
+		check(zhit >= 40, "%s catches are fish of that water (%d of 60)" % [zwt, zhit])
+	check(at_seen.size() == 4, "all four waters were checked")
+	# back through the portal
+	var at_rp := Atlantis.RETURN_POS
+	player.teleport(Vector3(at_rp.x, Terrain.height_at(at_rp.x, at_rp.y) + 0.3, at_rp.y - 2.4), 0.0)
+	await frames(25)
+	var at_exit: Interactable = player.nearest
+	check(at_exit != null and at_exit.action == "atlantis_exit", "at the return portal the button says 'Return through the portal'")
+	session.world.interact(at_exit)
+	var at_wait2 := 0.0
+	while at_wait2 < 15.0 and Terrain.in_atlantis(player.global_position.x, player.global_position.z):
+		await get_tree().create_timer(0.25).timeout
+		at_wait2 += 0.25
+	await get_tree().create_timer(2.5).timeout
+	check(not Atlantis.inside() and not Terrain.in_atlantis(player.global_position.x, player.global_position.z), "the portal brings you back to the village")
+	check(Vector2(player.global_position.x, player.global_position.z).distance_to(Atlantis.PORTAL_POS) < 9.0 and player.is_on_floor(), "you come out next to the village portal")
+	await frames(40)
+	check(not session.world.sky.underground and not session._busy, "daylight again")
+	Game.permits = at_permits
+	Game.level = at_level
+	Game.money = at_money
+	Game.flags = at_flags
+	Game.fish = at_fish
+	player.teleport(Vector3(-20, 3.2, 142), PI)
+	await frames(30)
+
 	print("== late islands: scenery, ferry stops, permits")
 	var late := [["blossom", Terrain.BLOSSOM, "ToriiGate"], ["crystal", Terrain.CRYSTAL, "CrystalArch"], ["starfall", Terrain.STARFALL, "StarTemple"]]
 	for li in late:

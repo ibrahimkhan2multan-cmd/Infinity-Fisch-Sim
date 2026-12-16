@@ -21,6 +21,7 @@ static func build_locations() -> Dictionary:
 		["emerald_canopy", "Emerald Canopy", ["jungle"], 39, 21000, "A jungle island with a giant world tree and a ruined jade temple."],
 		["cloudreach_isle", "Cloudreach Isle", ["cloud"], 40, 24000, "A white island above the haze, ringed with floating stones."],
 		["hollowmaw_isle", "Hollowmaw Isle", ["hollow", "hollow_deep"], 30, 100000, "A grey island with a tunnel that goes deep. What lies below is sealed in by the mountain itself."],
+		["sunken_atlantis", "Sunken Atlantis", ["atlantis_shallows", "atlantis_ruins", "atlantis_reef", "atlantis_abyss"], 35, 250000, "A drowned city under glass, reached through the Atlantis Portal in the village. Four districts, 32 new fish and Atlantean technology."],
 	]
 	var out := {}
 	for r in rows:
@@ -79,7 +80,11 @@ static func build_upgrades() -> Dictionary:
 ## Every water type in game order (for the collection, assistants and the Luck tab).
 const WATER_ORDER: Array[String] = ["shore", "lake", "river", "ocean", "swamp", "reef", "arctic", "deep", "ember",
 	"blossom", "crystal", "starfall", "storm", "dune", "ghost", "jungle", "cloud",
-	"cave_storm", "cave_dune", "cave_ghost", "cave_jungle", "cave_cloud", "hollow", "hollow_deep"]
+	"cave_storm", "cave_dune", "cave_ghost", "cave_jungle", "cave_cloud", "hollow", "hollow_deep",
+	"atlantis_shallows", "atlantis_ruins", "atlantis_reef", "atlantis_abyss"]
+
+## The four waters of Sunken Atlantis (the assistants never fish them).
+const ATLANTIS_WATERS: Array[String] = ["atlantis_shallows", "atlantis_ruins", "atlantis_reef", "atlantis_abyss"]
 
 ## The cave pools (they belong to their island: same permit, but the assistants never fish them).
 const CAVE_WATERS: Array[String] = ["cave_storm", "cave_dune", "cave_ghost", "cave_jungle", "cave_cloud"]
@@ -105,6 +110,7 @@ static func location_for_water(water: String) -> String:
 		"jungle": return "emerald_canopy"
 		"cloud": return "cloudreach_isle"
 		"hollow", "hollow_deep": return "hollowmaw_isle"
+		"atlantis_shallows", "atlantis_ruins", "atlantis_reef", "atlantis_abyss": return "sunken_atlantis"
 		"cave_storm": return "stormbreak_isle"
 		"cave_dune": return "sunscar_dunes"
 		"cave_ghost": return "wraith_isle"

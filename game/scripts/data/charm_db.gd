@@ -6,6 +6,8 @@ extends RefCounted
 
 const SLOTS := 3
 const SECRET_CHARM := "cosmos"
+## The Abyssal Leviathan's prize (see Atlantis): the best charm in the game, stronger than the Heart of the Cosmos.
+const CROWN := "leviathan_crown"
 ## Charms that only cave chests hold (never sold); all below the Heart of the Cosmos.
 const CAVE_CHARMS := ["stormglass", "scarab_amulet", "soul_lantern", "jade_idol", "cloudheart"]
 const MAX_CALM := 0.5   ## combined calm is capped so the minigame never becomes trivial
@@ -36,6 +38,7 @@ static func build() -> Dictionary:
 		["soul_lantern", "Soul Lantern", 0, 1, 1.80, 0.40, 7, "7affc8", "A tiny ghost-light. It keeps the fish calm."],
 		["jade_idol", "Jade Idol", 0, 1, 1.95, 0.30, 7, "7aff6a", "A little jade face from the Root Cavern."],
 		["cloudheart", "Cloudheart", 0, 1, 1.98, 0.38, 7, "d8ecff", "A piece of sky from the Sky Cavern. Almost as good as the Heart of the Cosmos."],
+		["leviathan_crown", "Crown of the Leviathan", 0, 1, 2.60, 0.45, 8, "5affff", "Won from the Ancient Leviathan of Atlantis. The best charm there is: colossal luck and a calm sea."],
 		["cosmos", "Heart of the Cosmos", 0, 1, 2.00, 0.40, 8, "c9a8ff", "A star that chose you. The best charm there is: huge luck and a very calm sea."],
 	]
 	var out := {}
@@ -50,6 +53,6 @@ static func build() -> Dictionary:
 		c.rarity = r[6]
 		c.color = Color(r[7])
 		c.desc = r[8]
-		c.secret = c.id == SECRET_CHARM or CAVE_CHARMS.has(c.id)
+		c.secret = c.id == SECRET_CHARM or c.id == CROWN or CAVE_CHARMS.has(c.id)
 		out[c.id] = c
 	return out

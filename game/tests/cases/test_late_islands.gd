@@ -303,7 +303,7 @@ func _gear_and_pity(t) -> void:
 	# the secret charm is the best there is and cannot be bought
 	var cosmos: DataTypes.Charm = Data.charms["cosmos"]
 	for c in Data.charms.values():
-		if c.id != "cosmos":
+		if c.id != "cosmos" and c.id != "leviathan_crown":
 			t.check(cosmos.luck > c.luck and cosmos.calm >= c.calm, "Heart of the Cosmos beats %s" % c.name)
 	Game.reset_new_game()
 	Game.money = 99999999

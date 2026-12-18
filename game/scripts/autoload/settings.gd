@@ -9,11 +9,11 @@ const PATH := "user://settings.cfg"
 
 const PRESETS := {
 	"low": {"render_scale": 0.65, "msaa": 0, "shadows": 0, "view_distance": 0,
-		"prop_density": 0.35, "water_quality": 0, "weather_fx": false, "fps_cap": 30},
+		"prop_density": 0.35, "water_quality": 0, "weather_fx": false, "fps_cap": 30, "ambient_fx": 0},
 	"medium": {"render_scale": 0.85, "msaa": 0, "shadows": 1, "view_distance": 1,
-		"prop_density": 0.65, "water_quality": 1, "weather_fx": true, "fps_cap": 60},
+		"prop_density": 0.65, "water_quality": 1, "weather_fx": true, "fps_cap": 60, "ambient_fx": 1},
 	"high": {"render_scale": 1.0, "msaa": 1, "shadows": 2, "view_distance": 2,
-		"prop_density": 1.0, "water_quality": 1, "weather_fx": true, "fps_cap": 60},
+		"prop_density": 1.0, "water_quality": 1, "weather_fx": true, "fps_cap": 60, "ambient_fx": 2},
 }
 const VIEW_DISTANCES: Array[float] = [140.0, 240.0, 380.0]
 
@@ -26,6 +26,7 @@ var view_distance: int = 1       # index into VIEW_DISTANCES
 var prop_density: float = 0.65
 var water_quality: int = 1       # 0 simple, 1 animated
 var weather_fx: bool = true
+var ambient_fx: int = 1          # 0 off, 1 some, 2 full: Atlantis motes, jellyfish, light shafts, colour grading
 var fps_cap: int = 60
 var show_fps: bool = false
 var catch_cinematics: bool = true  # full-screen cinematic for catches past Legendary (always skippable)
@@ -42,7 +43,7 @@ var camera_distance: int = 1     # 0 close, 1 normal, 2 far
 var first_run: bool = true
 
 const _KEYS := ["preset", "render_scale", "msaa", "shadows", "view_distance", "prop_density",
-	"water_quality", "weather_fx", "fps_cap", "show_fps", "master_volume", "sfx_volume",
+	"water_quality", "weather_fx", "ambient_fx", "fps_cap", "show_fps", "master_volume", "sfx_volume",
 	"haptics", "look_sensitivity", "joystick_scale", "left_handed", "camera_distance", "first_run", "adaptive_scale", "catch_cinematics"]
 
 

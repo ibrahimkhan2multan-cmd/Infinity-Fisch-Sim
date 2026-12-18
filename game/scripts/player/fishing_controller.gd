@@ -547,12 +547,16 @@ func _finish(success: bool) -> void:
 	if not twin.is_empty():
 		if Game.has_space():
 			Game.add_fish(twin)
+			Atlantis.on_catch(twin)
 			_say("Twin catch: a second %s came up with it!" % FishLogic.display_name(twin), "good")
 		elif Game.crate.size() < Game.warehouse_capacity():
 			Game.crate.append(twin)
 			_say("Twin catch: a second fish went to the dock crate.", "good")
 	if int(extra["coins"]) > 0:
 		_say("Treasure Rain: +%s in coins!" % Util.money(int(extra["coins"])), "good")
+	var pearl_n := Atlantis.on_catch(f)
+	if pearl_n > 0:
+		_say("+%d Atlantean pearls" % pearl_n, "good")
 	var sp: DataTypes.FishSpecies = Data.fish[f["sp"]]
 	var xp := Util.RARITY_XP[sp.rarity] + int(float(f["w"]) * 2.0)
 	if is_new:

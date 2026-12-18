@@ -19,6 +19,9 @@ var archivist: Npc
 var enter_it: Interactable
 var exit_it: Interactable
 var tech_it: Interactable
+var boss_it: Interactable
+var lair: Node3D
+var fx: AtlantisFx
 
 
 func build(w: Node3D) -> void:
@@ -34,6 +37,10 @@ func build(w: Node3D) -> void:
 		_zone(zn)
 	_plaza_services()
 	_portals()
+	_lair()
+	fx = AtlantisFx.new()
+	fx.visible = false
+	root.add_child(fx)
 
 
 # ---- sea bed, sea surface, glass dome ------------------------------------------------
@@ -414,3 +421,55 @@ func _portals() -> void:
 	var front := Vector2(vp.x, vp.y) + face * 2.6
 	enter_it.position = Vector3(front.x, vh + 1.0, front.y)
 	world.add_child(enter_it)
+
+
+# ---- the Abyssal Leviathan's lair (Abyssal Throne) -----------------------------------------
+
+## Glowing eyes and fins in the dark water north of the Throne, and the challenge stone.
+func _lair() -> void:
+	var zn := Terrain.atlantis_zone("throne")
+	var c: Vector2 = zn["c"]
+	lair = Node3D.new()
+	lair.name = "LeviathanLair"
+	lair.position = Vector3(c.x, Terrain.ATL_LEVEL, c.y - 46.0)
+	root.add_child(lair)
+	var body := MeshBuilder.new()
+	for i in 7:
+		var fx := (float(i) - 3.0) * 4.0
+		body.cone(Vector3(fx, -0.4, 0), 1.5, 3.4 + 0.5 * float(3 - absi(i - 3)), 5, Color("1a4a6a"))
+	var bmi := MeshInstance3D.new()
+	bmi.name = "LeviathanFins"
+	bmi.mesh = body.build()
+	lair.add_child(bmi)
+	var eyes := MeshBuilder.new()
+	eyes.sphere(Vector3(-4.5, 1.4, 8.0), 0.9, Color("ff5050"), 8, 5)
+	eyes.sphere(Vector3(4.5, 1.4, 8.0), 0.9, Color("ff5050"), 8, 5)
+	var emi := MeshInstance3D.new()
+	emi.name = "LeviathanEyes"
+	emi.mesh = IslandDecor._magic_mesh(eyes, 3.0)
+	lair.add_child(emi)
+	var tw := lair.create_tween().set_loops()
+	tw.tween_property(lair, "position:y", Terrain.ATL_LEVEL - 0.5, 3.0).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(lair, "position:y", Terrain.ATL_LEVEL + 0.1, 3.0).set_trans(Tween.TRANS_SINE)
+	var lab := Props.label("THE ABYSSAL LEVIATHAN", 0.9, Color("ff8a8a"), 12)
+	lab.position = Vector3(0, 7.0, 6.0)
+	lair.add_child(lab)
+	# the challenge stone on the throne dais
+	var sp := c + Vector2(0, 8.0)
+	var sh := Terrain.height_at(sp.x, sp.y)
+	boss_it = Interactable.new().setup("Challenge the Abyssal Leviathan", "atlantis_boss", 4.4, {})
+	boss_it.position = Vector3(sp.x, sh + 1.0, sp.y)
+	world.add_child(boss_it)
+	var sm := MeshBuilder.new()
+	sm.cylinder(Vector3(sp.x, sh, sp.y), 1.2, 0.9, 1.1, 8, Color("5a6078"))
+	var sg := MeshBuilder.new()
+	sg.cone(Vector3(sp.x, sh + 1.1, sp.y), 0.5, 1.2, 6, Color("ff5a5a"))
+	var smi := MeshInstance3D.new()
+	smi.name = "ChallengeStone"
+	smi.mesh = sm.build()
+	root.add_child(smi)
+	IslandDecor._body(smi, [[Vector3(sp.x, sh + 0.55, sp.y), Vector3(2.4, 1.1, 2.4)]])
+	var sgi := MeshInstance3D.new()
+	sgi.name = "ChallengeStoneGlow"
+	sgi.mesh = IslandDecor._magic_mesh(sg, 2.6)
+	root.add_child(sgi)

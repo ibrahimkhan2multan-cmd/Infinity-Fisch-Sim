@@ -98,6 +98,7 @@ func _graphics() -> void:
 	_choice_row("View distance", ["Near", "Normal", "Far"], Settings.view_distance, func(i): Settings.view_distance = i)
 	_slider_row("Tree & rock density", Settings.prop_density, 0.2, 1.0, 0.05, "%.2f", func(v): Settings.prop_density = v)
 	_choice_row("Water", ["Simple", "Animated"], Settings.water_quality, func(i): Settings.water_quality = i)
+	_choice_row("Atmosphere effects (Atlantis)", ["Off", "Some", "Full"], Settings.ambient_fx, func(i): Settings.ambient_fx = i)
 	_toggle_row("Rain & weather effects", Settings.weather_fx, func(b): Settings.weather_fx = b)
 	_choice_row("Frame rate limit", ["30", "60"], 0 if Settings.fps_cap <= 30 else 1, func(i): Settings.fps_cap = 30 if i == 0 else 60)
 	_toggle_row("Show FPS counter", Settings.show_fps, func(b): Settings.show_fps = b)

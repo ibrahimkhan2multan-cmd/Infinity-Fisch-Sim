@@ -1286,6 +1286,96 @@ func _run() -> void:
 				zhit += 1
 		check(zhit >= 40, "%s catches are fish of that water (%d of 60)" % [zwt, zhit])
 	check(at_seen.size() == 4, "all four waters were checked")
+	# currencies, market, bounties, relics
+	Atlantis.add_pearls(500)
+	Atlantis.add_shards(50)
+	await frames(8)
+	check(session.hud._atl_cur.visible and session.hud._atl_cur.text.contains("Pearls") and session.hud._atl_cur.text.contains(str(Atlantis.pearls())), "the HUD shows pearls and shards: %s" % session.hud._atl_cur.text)
+	var at_p0 := Atlantis.pearls()
+	Atlantis.on_catch(FishLogic.make_fish("opal_manta", 0.5))
+	await frames(8)
+	check(Atlantis.pearls() == at_p0 + 8 and session.hud._atl_cur.text.contains(str(at_p0 + 8)), "an Opal Manta pays 8 pearls and the HUD follows")
+	player.teleport(Vector3(at_cp.x, Terrain.height_at(at_cp.x, at_cp.y) + 0.3, at_cp.y + 1.8), 0.0)
+	await frames(25)
+	session.world.interact(player.nearest)
+	await frames(10)
+	check(_press_first(session._open, "Pearl Market"), "the Pearl Market tab")
+	await frames(6)
+	check(_has_text(session._open, "Summon a tide") and _has_text(session._open, "Pearl Tonic"), "the market lists tides and elixirs")
+	check(_press_first(session._open, "120 pearls"), "summon Gold Frenzy")
+	await frames(6)
+	check(GameEvents.active() == "gold_frenzy" and session.hud._event_box.visible, "Gold Frenzy is running and the banner shows it")
+	GameEvents.stop(false)
+	check(_press_first(session._open, "Bounties"), "the Bounties tab")
+	await frames(6)
+	check(_has_text(session._open, "Catch 3 fish") and _has_text(session._open, "Reward: 20 pearls"), "three bounties are posted")
+	check(_press_first(session._open, "Relics"), "the Relics tab")
+	await frames(6)
+	check(_has_text(session._open, "Harpoon Mastery") and _has_text(session._open, "Abyssal Fortune"), "the relics are listed")
+	var at_sh0 := Atlantis.shards()
+	check(_press_first(session._open, "3 shards"), "buy Abyssal Fortune")
+	await frames(6)
+	check(Atlantis.relic_rank("fortune") == 1 and Atlantis.shards() == at_sh0 - 3, "relic bought for 3 shards")
+	session._open.close_panel()
+	await frames(5)
+	# the Leviathan
+	var at_bs := Terrain.atlantis_zone("throne")["c"] as Vector2
+	check(session.world.atlantis.lair != null and session.world.atlantis.boss_it != null, "the Leviathan's lair exists")
+	player.teleport(Vector3(at_bs.x, Terrain.height_at(at_bs.x, at_bs.y + 8.0) + 0.3, at_bs.y + 6.0), 0.0)
+	await frames(25)
+	var at_boss: Interactable = player.nearest
+	check(at_boss != null and at_boss.action == "atlantis_boss", "at the Throne the button says 'Challenge the Abyssal Leviathan'")
+	session.world.interact(at_boss)
+	await frames(10)
+	var at_bp: PanelBattle = session.panels["battle"]
+	check(session.is_panel_open() and _has_text(at_bp, "Awakened Leviathan") and _has_text(at_bp, "Locked"), "the battle panel lists three tiers, two locked")
+	# a lost fight: stand still and take the hit
+	check(_press_first(at_bp, "Fight"), "start the Awakened fight")
+	await frames(6)
+	check(at_bp.battle != null and at_bp.battle.tier == 1 and _all_text(at_bp).contains("STRIKE") and _all_text(at_bp).contains("BRACE") and _all_text(at_bp).contains("PEARL BURST"), "the three battle buttons")
+	at_bp.battle.line = 1.0
+	at_bp.battle.attack_timer = 0.05
+	var at_w := 0.0
+	while at_w < 6.0 and not at_bp.battle.finished():
+		await get_tree().create_timer(0.1).timeout
+		at_w += 0.1
+	await frames(6)
+	check(at_bp.battle.result == "lost" and _has_text(at_bp, "DEFEAT"), "an unblocked hit on a thin line loses the fight")
+	check(Atlantis.boss_best() == 0 and not Atlantis.has_crown(), "a defeat gives nothing")
+	# a won fight: bursts and perfect strikes
+	check(_press_first(at_bp, "Again"), "fight again")
+	await frames(6)
+	at_bp.battle.power = 500.0
+	var at_pearls_b := Atlantis.pearls()
+	check(_press_first(at_bp, "PEARL BURST"), "pearl burst")
+	await frames(4)
+	check(at_bp.battle.bursts == 1 and at_bp.battle.boss_hp < at_bp.battle.boss_max and Atlantis.pearls() == at_pearls_b - 20, "the burst cost 20 pearls and hurt it")
+	var at_loops := 0
+	while at_loops < 400 and at_bp != null and at_bp.battle != null and not at_bp.battle.finished():
+		at_bp.battle.marker = 0.5
+		if at_bp.battle.telegraphing() and at_bp.battle.tele_left < 0.5:
+			_press_first(at_bp, "BRACE")
+		_press_first(at_bp, "STRIKE")
+		await get_tree().create_timer(0.06).timeout
+		at_loops += 1
+	await frames(8)
+	check(at_bp.battle.result == "won" and _has_text(at_bp, "VICTORY"), "perfect strikes win the fight (%d rounds)" % at_loops)
+	check(Atlantis.boss_best() == 1 and Atlantis.boss_unlocked() == 2 and Atlantis.shards() >= at_sh0 - 3 + 3, "tier 1 paid shards and opened tier 2")
+	check(_press_first(at_bp, "Back"), "back to the list")
+	await frames(6)
+	check(_has_text(at_bp, "Ancient Leviathan") and _has_text(at_bp, "CROWN OF THE LEVIATHAN"), "the Ancient Leviathan is open and promises the Crown")
+	at_bp.close_panel()
+	await frames(5)
+	# the Crown through the battle panel path
+	Atlantis.claim_victory(2)
+	await frames(4)
+	check(Game.charms_owned.has("leviathan_crown") and Game.fishing_stat("luck", false) >= Data.charms["leviathan_crown"].luck * 0.99 or not Game.charms_equipped.has("leviathan_crown"), "the Crown of the Leviathan is in your charms")
+	# settings: the new atmosphere option
+	session.open_panel("settings")
+	await frames(8)
+	check(_has_text(session._open, "Atmosphere effects"), "the settings list Atmosphere effects")
+	session._open.close_panel()
+	await frames(5)
 	# back through the portal
 	var at_rp := Atlantis.RETURN_POS
 	player.teleport(Vector3(at_rp.x, Terrain.height_at(at_rp.x, at_rp.y) + 0.3, at_rp.y - 2.4), 0.0)

@@ -165,8 +165,11 @@ func _process(delta: float) -> void:
 	# underground (the Hollow Deep): no sun, a dim teal glow, no weather
 	var in_atl := follow != null and is_instance_valid(follow) and Terrain.in_atlantis(follow.global_position.x, follow.global_position.z)
 	underground = in_atl or (follow != null and is_instance_valid(follow) and Terrain.in_realm(follow.global_position.x, follow.global_position.z))
+	env.adjustment_enabled = in_atl and Settings.ambient_fx >= 2   # colour grading: full effects only
 	if underground:
 		sun.light_energy = 0.0
+		env.adjustment_saturation = 1.18
+		env.adjustment_contrast = 1.06
 		if in_atl:
 			# Sunken Atlantis: a bright, turquoise glass-dome sea
 			env.ambient_light_color = Color(0.42, 0.66, 0.74)

@@ -77,6 +77,7 @@ func _build_ui() -> void:
 	panels["guild"] = PanelGuild.new()
 	panels["perks"] = PanelPerks.new()
 	panels["atlantis"] = PanelAtlantis.new()
+	panels["battle"] = PanelBattle.new()
 	panels["rebirth"] = PanelRebirth.new()
 	var ferry := PanelFerry.new()
 	ferry.destinations = world.destinations
@@ -192,6 +193,7 @@ func _on_interacted(action: String, data: Dictionary) -> void:
 		"atlantis_enter": _atlantis_enter()
 		"atlantis_exit": _atlantis_exit()
 		"atlantis_tech": open_panel("atlantis")
+		"atlantis_boss": open_panel("battle")
 		"hollow_enter": _hollow_enter()
 		"hollow_exit": _hollow_exit()
 		"hollow_stone": _open_mystery("hollow_stone", str(data.get("id", "")))

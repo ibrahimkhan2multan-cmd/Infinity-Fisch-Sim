@@ -415,7 +415,7 @@ func fishing_stat(stat: String, include_bait := true) -> float:
 			v = r.luck + (b.luck if b else 0.0)
 			if b and FishLogic.is_night(Clock.hour):
 				v += b.night_bonus
-			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune") + Rebirth.luck() + GameEvents.luck_add() + Atlantis.luck_add()
+			v += buff_amount("luck") + charm_total("luck") + perk_bonus("fortune") + Rebirth.luck() + GameEvents.luck_add() + Atlantis.luck_add() + Atlantis.relic_luck()
 		"lure":
 			v = r.lure * (b.lure if b else 1.0) + buff_amount("lure") + perk_bonus("quick_bite") + GameEvents.lure_add() + Atlantis.lure_add()
 		"control":
@@ -643,7 +643,7 @@ func buy_feed(qty: int) -> bool:
 
 ## Charms you can wear at once: CharmDB.SLOTS plus one per level of the Charm Belt upgrade.
 func charm_slots() -> int:
-	return CharmDB.SLOTS + upgrade_level("charm_slots")
+	return CharmDB.SLOTS + upgrade_level("charm_slots") + Atlantis.bonus_slots()
 
 
 # ---- Perks -------------------------------------------------------------------

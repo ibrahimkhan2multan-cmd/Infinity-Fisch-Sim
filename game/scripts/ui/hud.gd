@@ -8,6 +8,7 @@ var fishing: FishingController
 var touch: TouchControls
 
 var _money: Label
+var _atl_cur: Label
 var _level: Label
 var _xp: ProgressBar
 var _gear: Label
@@ -82,6 +83,9 @@ func _build() -> void:
 	stats.add_child(sv)
 	_money = UI.label("$0", 30, UI.C_GOLD)
 	sv.add_child(_money)
+	_atl_cur = UI.label("", 18, Color("7affff"))
+	_atl_cur.visible = false
+	sv.add_child(_atl_cur)
 	var lv_row := HBoxContainer.new()
 	sv.add_child(lv_row)
 	_level = UI.label("Lv 1", 20)
@@ -234,6 +238,10 @@ func _flash_screen(c: Color) -> void:
 
 func _refresh_stats() -> void:
 	_money.text = Util.money(Game.money)
+	var show_atl := Atlantis.entered()
+	_atl_cur.visible = show_atl
+	if show_atl:
+		_atl_cur.text = "Pearls %d   Shards %d" % [Atlantis.pearls(), Atlantis.shards()]
 	_level.text = "Lv %d" % Game.level
 	_xp.max_value = float(Game.xp_needed(Game.level))
 	_xp.value = float(Game.xp)
